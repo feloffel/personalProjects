@@ -9,7 +9,7 @@ import {
   $, esc, showView, plural, modeUrl, toast,
 } from './util.js';
 import {
-  CATEGORIES, PICKS, watchConfig, watchPhotos, watchBallots, tally, podium, getFullImage, saveConfig,
+  CATEGORIES, PICKS, activeCategories, watchConfig, watchPhotos, watchBallots, tally, podium, getFullImage, saveConfig,
 } from './data.js';
 import { qrSvg } from './qr.js';
 
@@ -50,7 +50,7 @@ function slides() {
   const list = [{ type: 'intro' }];
   const r = p.frozen;
   if (!r) return list;
-  for (const c of CATEGORIES) {
+  for (const c of activeCategories(p.config)) {
     list.push({ type: 'category', cat: c });
     const groups = podium(r[c.key]);
     if (!groups.length) list.push({ type: 'empty', cat: c });
@@ -135,8 +135,10 @@ function updateIntro() {
   const r = tally(p.ballots, p.photos);
   $('#introCount').textContent = r.ballots;
   $('#introCountLabel').textContent = 'Stimmzettel abgegeben';
-  const pts = CATEGORIES.map((c) => config[c.pointsField]);
-  $('#introHow').textContent = pts[0] === pts[1]
+  const pts = activeCategories(config).map((c) => config[c.pointsField]);
+  $('#introHow').textContent = pts.length === 1
+    ? `QR-Code scannen · ${PICKS} Bilder wählen, ${pts[0]} Stimmen verteilen`
+    : pts[0] === pts[1]
     ? `QR-Code scannen · ${PICKS} Bilder, ${pts[0]} Stimmen pro Kategorie`
     : `QR-Code scannen · ${PICKS} Bilder pro Kategorie`;
 
@@ -160,7 +162,7 @@ function updateIntro() {
 }
 
 function slideshowList() {
-  return CATEGORIES.flatMap((c) => p.photos[c.key]);
+  return activeCategories(p.config).flatMap((c) => p.photos[c.key]);
 }
 
 function startSlideshow() {
@@ -278,7 +280,7 @@ function renderSlide(slide) {
           <p class="kicker">Herzlichen Glückwunsch</p>
           <h1>Danke fürs Mitmachen!</h1>
           <div class="end-winners">
-            ${CATEGORIES.map((c) => {
+            ${activeCategories(p.config).map((c) => {
               const winners = (p.frozen?.[c.key] || []).filter((x) => x.place === 1 && x.votes > 0);
               return winners.map((w) => `
                 <figure>

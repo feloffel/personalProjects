@@ -6,7 +6,7 @@ import {
   $, $$, esc, showView, toast, plural, confirmDialog, modeUrl,
 } from './util.js';
 import {
-  CATEGORIES, PICKS, watchConfig, watchPhotos, watchBallots, tally, saveConfig,
+  CATEGORIES, PICKS, activeCategories, watchConfig, watchPhotos, watchBallots, tally, saveConfig,
 } from './data.js';
 import { changePassword, logout } from './adminAuth.js';
 import { prepareImage } from './images.js';
@@ -40,8 +40,9 @@ export function startAdmin(user) {
     renderSettings();
     renderResults();
     renderPhotoList();
+    renderCategoryToggles();
   }, onError);
-  watchPhotos((photos) => { s.photos = photos; renderResults(); renderPhotoList(); }, onError);
+  watchPhotos((photos) => { s.photos = photos; renderResults(); renderPhotoList(); renderCategoryToggles(); }, onError);
   onSnapshot(collection(db, 'authors'), (snap) => {
     s.authors = Object.fromEntries(snap.docs.map((d) => [d.id, d.data().name || '']));
     renderResults();
@@ -118,7 +119,7 @@ function renderResults() {
   if (!s.config || !s.photos) return;
   const r = tally(s.ballots, s.photos);
   $('#ballotCount').textContent = plural(r.ballots, 'Stimmzettel', 'Stimmzettel') + ' abgegeben';
-  $('#resultsLists').innerHTML = CATEGORIES.map((c) => {
+  $('#resultsLists').innerHTML = activeCategories(s.config).map((c) => {
     const list = r[c.key];
     const max = Math.max(1, ...list.map((p) => p.votes));
     return `
@@ -145,7 +146,7 @@ function exportCsv() {
   if (!s.photos) return;
   const r = tally(s.ballots, s.photos);
   const rows = [['Kategorie', 'Platz', 'Nr', 'Titel', 'Fotograf:in', 'Stimmen', 'Personen', 'Höchste Stimme']];
-  for (const c of CATEGORIES) {
+  for (const c of activeCategories(s.config)) {
     for (const p of r[c.key]) rows.push([c.label, p.place, p.number, p.title || '', s.authors[p.id] || '', p.votes, p.voters, p.tops]);
   }
   const csv = '﻿' + rows.map((row) => row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
@@ -271,15 +272,17 @@ function renderPhotoList() {
   const signature = s.photos.all.map((p) => `${p.id}:${p.category}:${p.order}:${p.thumb?.length}`).join('|');
   const lists = $('#photoLists');
 
-  if (signature !== photoListSignature) {
-    photoListSignature = signature;
+  const enabledSig = CATEGORIES.map((c) => s.config[c.enabledField]).join();
+  if (signature + enabledSig !== photoListSignature) {
+    photoListSignature = signature + enabledSig;
     lists.innerHTML = CATEGORIES.map((c) => {
       const items = s.photos[c.key];
-      const warn = items.length < PICKS
-        ? `<p class="form-error">Mindestens ${PICKS} Bilder nötig, sonst kann in dieser Kategorie niemand abstimmen.</p>` : '';
+      const enabled = s.config[c.enabledField] !== false;
+      const warn = enabled && items.length < PICKS
+        ? `<p class="form-error">Mindestens ${PICKS} Bilder nötig, sonst kann in dieser Kategorie niemand abstimmen. Ohne Bilder: Kategorie unter „Einstellungen“ ausschalten.</p>` : '';
       return `
-        <section class="photo-section">
-          <h2>${c.icon} ${esc(c.label)} <span class="muted">(${items.length})</span></h2>
+        <section class="photo-section${enabled ? '' : ' is-off'}">
+          <h2>${c.icon} ${esc(c.label)} <span class="muted">(${items.length})</span>${enabled ? '' : ' <span class="off-badge">ausgeschaltet</span>'}</h2>
           ${warn}
           <ol class="photo-list">
             ${items.map((p, i) => `
@@ -320,7 +323,63 @@ function flashSaved(row) {
 
 /* ---------- Einstellungen ---------- */
 
+function renderCategoryToggles() {
+  if (!s.config || !s.photos) return;
+  const box = $('#categoryToggles');
+  if (!box.childElementCount) {
+    box.innerHTML = CATEGORIES.map((c) => `
+      <label class="switch-row">
+        <span class="switch-text"><strong>${c.icon} ${esc(c.label)}</strong><small data-count="${c.key}"></small></span>
+        <input type="checkbox" role="switch" class="switch" data-enable="${c.key}">
+      </label>`).join('');
+  }
+  for (const c of CATEGORIES) {
+    const on = s.config[c.enabledField] !== false;
+    const input = $(`[data-enable="${c.key}"]`, box);
+    input.checked = on;
+    input.setAttribute('aria-checked', String(on));
+    const n = s.photos[c.key].length;
+    $(`[data-count="${c.key}"]`, box).textContent = `${plural(n, 'Bild', 'Bilder')} · ${on ? 'eingeschaltet' : 'ausgeschaltet'}`;
+    $('#' + (c.key === 'suess' ? 'setPointsSuess' : 'setPointsSalz')).disabled = !on;
+  }
+}
+
+async function onCategoryToggle(event) {
+  const input = event.target.closest('[data-enable]');
+  if (!input) return;
+  const cat = CATEGORIES.find((c) => c.key === input.dataset.enable);
+  const turnOn = input.checked;
+  const revert = () => { input.checked = !turnOn; };
+
+  if (!turnOn && activeCategories(s.config).length <= 1) {
+    revert();
+    toast('Mindestens eine Kategorie muss eingeschaltet bleiben.', 'error');
+    return;
+  }
+  if (s.ballots.length > 0) {
+    const ok = await confirmDialog({
+      title: `${cat.label} ${turnOn ? 'einschalten' : 'ausschalten'}?`,
+      bodyHtml: `<p>In dieser Runde wurden schon ${esc(plural(s.ballots.length, 'Stimmzettel', 'Stimmzettel'))} abgegeben.
+        ${turnOn
+          ? 'Wer schon abgestimmt hat, hat für diese Kategorie keine Stimmen vergeben.'
+          : 'Die Stimmen in dieser Kategorie werden dann nicht mehr angezeigt.'}</p>
+        <p class="muted small">Tipp: Danach mit „Zurücksetzen“ eine neue Runde starten, damit alle gleich abstimmen.</p>`,
+      ok: turnOn ? 'Einschalten' : 'Ausschalten',
+    });
+    if (!ok) { revert(); return; }
+  }
+  try {
+    await saveConfig(s.config, { [cat.enabledField]: turnOn });
+    toast(`${cat.label} ${turnOn ? 'eingeschaltet' : 'ausgeschaltet'}.`, 'ok');
+  } catch (err) {
+    revert();
+    onError(err);
+  }
+}
+
 function setupSettings() {
+  $('#categoryToggles').addEventListener('change', onCategoryToggle);
+
   $('#settingsForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const clamp = (v) => Math.max(3, Math.min(9, parseInt(v, 10) || 6));

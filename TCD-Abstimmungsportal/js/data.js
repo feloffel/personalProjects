@@ -1,6 +1,7 @@
 // Datenmodell in Firestore
 //
-//   system/config        { title, round, open, pointsSuess, pointsSalz }  – öffentlich lesbar, nur Admin schreibt
+//   system/config        { title, round, open, pointsSuess, pointsSalz, enabledSuess, enabledSalz }
+//                         – öffentlich lesbar, nur Admin schreibt. enabledXxx = Kategorie an/aus.
 //   photos/{id}          { title, category: 'suess'|'salz', order, thumb } – öffentlich lesbar, nur Admin schreibt
 //   photoFull/{id}       { data }   – großes Bild (Data-URL), öffentlich lesbar, nur Admin schreibt
 //   authors/{id}         { name }   – Fotograf:in, nur für Admin lesbar (anonyme Abstimmung)
@@ -23,9 +24,12 @@ export const PICKS = 3;
 export const MAX_PER_PHOTO = 3;
 
 export const CATEGORIES = [
-  { key: 'suess', label: 'Süßwasser', icon: '🌊', pointsField: 'pointsSuess' },
-  { key: 'salz', label: 'Salzwasser', icon: '🐠', pointsField: 'pointsSalz' },
+  { key: 'suess', label: 'Süßwasser', icon: '🌊', pointsField: 'pointsSuess', enabledField: 'enabledSuess' },
+  { key: 'salz', label: 'Salzwasser', icon: '🐠', pointsField: 'pointsSalz', enabledField: 'enabledSalz' },
 ];
+
+/** Die Kategorien, die gerade eingeschaltet sind (ausgeschaltete gibt es für Gäste und Präsentation nicht). */
+export const activeCategories = (config) => CATEGORIES.filter((c) => config?.[c.enabledField] !== false);
 
 export const DEFAULT_CONFIG = {
   title: 'Fotowettbewerb',
@@ -33,6 +37,8 @@ export const DEFAULT_CONFIG = {
   open: true,
   pointsSuess: 6,
   pointsSalz: 6,
+  enabledSuess: true,
+  enabledSalz: true,
 };
 
 export const configRef = () => doc(db, 'system', 'config');
@@ -41,7 +47,13 @@ export const configRef = () => doc(db, 'system', 'config');
 export function saveConfig(current, patch) {
   const next = { ...DEFAULT_CONFIG, ...current, ...patch };
   return setDoc(configRef(), {
-    title: next.title, round: next.round, open: next.open, pointsSuess: next.pointsSuess, pointsSalz: next.pointsSalz,
+    title: next.title,
+    round: next.round,
+    open: next.open,
+    pointsSuess: next.pointsSuess,
+    pointsSalz: next.pointsSalz,
+    enabledSuess: next.enabledSuess !== false,
+    enabledSalz: next.enabledSalz !== false,
   });
 }
 export const ballotId = (round, uid) => `${round}_${uid}`;
@@ -62,6 +74,8 @@ export function watchConfig(cb, onError) {
       open: data.open ?? true,
       pointsSuess: data.pointsSuess ?? DEFAULT_CONFIG.pointsSuess,
       pointsSalz: data.pointsSalz ?? DEFAULT_CONFIG.pointsSalz,
+      enabledSuess: data.enabledSuess !== false,
+      enabledSalz: data.enabledSalz !== false,
     });
   }, onError);
 }

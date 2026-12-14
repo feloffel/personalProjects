@@ -9,7 +9,7 @@ import {
   $, $$, esc, showView, showMessage, toast, randomId, withTimeout, plural, confirmDialog,
 } from './util.js';
 import {
-  CATEGORIES, PICKS, MAX_PER_PHOTO, watchConfig, watchPhotos, ballotId, getFullImage, pointsFor,
+  CATEGORIES, PICKS, MAX_PER_PHOTO, activeCategories, watchConfig, watchPhotos, ballotId, getFullImage, pointsFor,
 } from './data.js';
 
 const KIOSK_PAUSE_SECONDS = 15;
@@ -17,6 +17,9 @@ const localKey = (round) => `tcd-voted-round-${round}`;
 const stimmen = (n) => plural(n, 'Stimme', 'Stimmen');
 
 let state;
+
+/** Eingeschaltete Kategorien (siehe Admin → Einstellungen → Kategorien). */
+const cats = () => activeCategories(state.config);
 
 export function startVote(user, { kiosk }) {
   state = {
@@ -71,10 +74,15 @@ async function update() {
 
   document.title = `${config.title} – Abstimmung`;
   $('#voteTitle').textContent = config.title;
-  const pts = CATEGORIES.map((c) => config[c.pointsField]);
-  $('#voteLead').textContent = pts[0] === pts[1]
-    ? `Wähle in jeder Kategorie deine ${PICKS} Lieblingsbilder und verteile ${pts[0]} Stimmen auf sie.`
-    : `Wähle in jeder Kategorie deine ${PICKS} Lieblingsbilder und verteile deine Stimmen auf sie.`;
+  const pts = cats().map((c) => config[c.pointsField]);
+  if (pts.length === 1) {
+    $('#voteLead').textContent = `Wähle deine ${PICKS} Lieblingsbilder und verteile ${pts[0]} Stimmen auf sie.`;
+  } else {
+    $('#voteLead').textContent = pts[0] === pts[1]
+      ? `Wähle in jeder Kategorie deine ${PICKS} Lieblingsbilder und verteile ${pts[0]} Stimmen auf sie.`
+      : `Wähle in jeder Kategorie deine ${PICKS} Lieblingsbilder und verteile deine Stimmen auf sie.`;
+  }
+  if (!cats().some((c) => c.key === state.activeTab)) state.activeTab = cats()[0].key;
 
   // Hat dieses Gerät in dieser Runde schon abgestimmt?
   if (!state.kiosk && state.checkedRound !== config.round) {
@@ -100,7 +108,7 @@ async function update() {
     showState('done');
   } else if (!config.open) {
     showState('closed');
-  } else if (photos.all.length === 0) {
+  } else if (cats().every((c) => photos[c.key].length === 0)) {
     showState('empty');
   } else {
     showState(null);
@@ -152,7 +160,7 @@ function renderMiniPicks(ballot) {
 
 function buildBallotIfNeeded() {
   const signature = state.photos.all.map((p) => `${p.id}:${p.category}:${p.order}:${p.title}:${p.thumb?.length}`).join('|')
-    + JSON.stringify(CATEGORIES.map((c) => state.config[c.pointsField]));
+    + JSON.stringify(CATEGORIES.map((c) => [state.config[c.pointsField], state.config[c.enabledField]]));
   if (signature === state.builtFor) { refreshSelectionUi(); return; }
   state.builtFor = signature;
 
@@ -166,13 +174,15 @@ function buildBallotIfNeeded() {
     }
   }
 
-  $('.tabs', $('#voteBallot')).innerHTML = CATEGORIES.map((c) => `
+  // Nur eine Kategorie an: keine Reiter nötig
+  $('.tabs', $('#voteBallot')).hidden = cats().length < 2;
+  $('.tabs', $('#voteBallot')).innerHTML = cats().map((c) => `
     <button role="tab" type="button" id="vtab-${c.key}" aria-controls="vpanel-${c.key}" data-cat="${c.key}">
       <span><span class="tab-icon" aria-hidden="true">${c.icon} </span>${esc(c.label)}</span>
       <span class="tab-count" data-count="${c.key}"></span>
     </button>`).join('');
 
-  $('#votePanels').innerHTML = CATEGORIES.map((c) => {
+  $('#votePanels').innerHTML = cats().map((c) => {
     const max = maxPerPhoto(c.key);
     const cards = state.photos[c.key].map((p) => `
       <div class="pick-card" data-card="${p.id}">
@@ -224,8 +234,9 @@ function setupStaticUi() {
   ballot.addEventListener('keydown', (event) => {
     const tab = event.target.closest('[role="tab"]');
     if (!tab || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
-    const idx = CATEGORIES.findIndex((c) => c.key === tab.dataset.cat);
-    const next = CATEGORIES[(idx + (event.key === 'ArrowRight' ? 1 : CATEGORIES.length - 1)) % CATEGORIES.length];
+    const list = cats();
+    const idx = list.findIndex((c) => c.key === tab.dataset.cat);
+    const next = list[(idx + (event.key === 'ArrowRight' ? 1 : list.length - 1)) % list.length];
     setTab(next.key, false);
     $(`#vtab-${next.key}`).focus();
   });
@@ -286,7 +297,8 @@ function budgetText(cat) {
   const left = points(cat) - sum(cat);
   if (sel.size === 0) return `Wähle ${PICKS} Bilder und verteile ${stimmen(points(cat))}`;
   if (sel.size < PICKS) return `Noch ${plural(PICKS - sel.size, 'Bild', 'Bilder')} wählen`;
-  if (left > 0) return `Noch ${stimmen(left)} verteilen – tippe unter einem Bild auf eine höhere Zahl`;  return '✓ Alle Stimmen verteilt';
+  if (left > 0) return `Noch ${stimmen(left)} verteilen – tippe unter einem Bild auf eine höhere Zahl`;
+  return '✓ Alle Stimmen verteilt';
 }
 
 function refreshSelectionUi() {
@@ -322,12 +334,12 @@ function refreshSelectionUi() {
   const cur = state.activeTab;
   $('#voteBudget').textContent = budgetText(cur);
   $('#voteBudget').classList.toggle('complete', complete(cur));
-  $('#voteStatus').textContent = CATEGORIES
+  $('#voteStatus').textContent = cats()
     .map((c) => `${c.label} ${sum(c.key)}/${points(c.key)}`).join(' · ') + ' Stimmen';
 
   const btn = $('#voteNext');
   if (state.sending) return;
-  const other = CATEGORIES.find((c) => c.key !== cur && !complete(c.key));
+  const other = cats().find((c) => c.key !== cur && !complete(c.key));
   const sel = state.selection[cur];
   if (sel.size < PICKS) {
     btn.disabled = true;
@@ -355,7 +367,7 @@ function onNext() {
 /* ---------- Bestätigen & absenden ---------- */
 
 async function openConfirm() {
-  const bodyHtml = CATEGORIES.map((c) => `
+  const bodyHtml = cats().map((c) => `
     <h3>${c.icon} ${esc(c.label)}</h3>
     <ul class="confirm-list">${[...state.selection[c.key]].sort((a, b) => b[1] - a[1]).map(([id, pts]) => {
       const p = state.photos.byId[id];
@@ -371,7 +383,7 @@ async function openConfirm() {
 
 async function submit() {
   if (state.sending) return;
-  if (!CATEGORIES.every((c) => complete(c.key))) return;
+  if (!cats().every((c) => complete(c.key))) return;
   state.sending = true;
   const btn = $('#voteNext');
   btn.disabled = true;
@@ -384,7 +396,7 @@ async function submit() {
     uid: state.uid,
     kiosk: state.kiosk,
     createdAt: serverTimestamp(),
-    ...Object.fromEntries(CATEGORIES.map((c) => [c.key, Object.fromEntries(state.selection[c.key])])),
+    ...Object.fromEntries(cats().map((c) => [c.key, Object.fromEntries(state.selection[c.key])])),
   };
 
   try {
@@ -417,7 +429,7 @@ async function alreadyVoted(round) {
 
 function onSubmitted(ballot, wasAlready = false) {
   for (const c of CATEGORIES) state.selection[c.key].clear();
-  state.activeTab = CATEGORIES[0].key;
+  state.activeTab = cats()[0].key;
   refreshSelectionUi();
   window.scrollTo({ top: 0 });
 
@@ -425,7 +437,7 @@ function onSubmitted(ballot, wasAlready = false) {
     startKioskPause();
     return;
   }
-  const plain = Object.fromEntries(CATEGORIES.map((c) => [c.key, ballot[c.key]]));
+  const plain = Object.fromEntries(CATEGORIES.filter((c) => ballot[c.key]).map((c) => [c.key, ballot[c.key]]));
   try { localStorage.setItem(localKey(state.config.round), JSON.stringify(plain)); } catch { /* privat */ }
   state.myBallot = plain;
   showState('done');
