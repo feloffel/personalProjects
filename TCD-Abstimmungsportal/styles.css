@@ -612,21 +612,14 @@ dialog::backdrop { background: rgb(4 14 20 / .7); backdrop-filter: blur(4px); }
   border: max(2px, .45cqh) solid #f3e9d2; box-shadow: 0 8px 24px rgb(0 0 0 / .35);
   margin-bottom: 2.5cqh; opacity: 0; animation: card-in 1.2s .5s ease-out forwards;
 }
-.xmas-kicker {
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: max(13px, min(4cqi, 4.2cqh)); font-weight: 400; letter-spacing: normal; color: #ece2c9;
-  text-shadow: 0 1px 4px rgb(5 15 30 / .5);
-  margin: 0; opacity: 0; animation: card-in 1.2s .9s ease-out forwards;
-}
 .xmas-title {
   font-family: Georgia, "Times New Roman", serif;
   font-weight: 400; font-style: italic; font-size: min(17cqi, 18cqh) !important; line-height: 1.05; letter-spacing: normal; color: #fbf4e4;
-  margin: .15em 0 0; text-shadow: 0 2px 6px rgb(5 15 30 / .55); text-wrap: balance;
-  opacity: 0; animation: card-in 1.4s 1.2s ease-out forwards;
+  margin: 0; text-shadow: 0 2px 6px rgb(5 15 30 / .55); text-wrap: balance;
+  opacity: 0; animation: card-in 1.4s 1s ease-out forwards;
 }
 .slide-xmas.portrait .xmas-card { right: auto; left: 50%; translate: -50% -50%; width: 90cqw; }
 .slide-xmas.portrait .xmas-logo { width: min(24cqh, 26cqi); margin-bottom: 2.5cqh; }
-.slide-xmas.portrait .xmas-kicker { font-size: max(13px, min(4.4cqi, 5cqh)); }
 .slide-xmas.portrait .xmas-title { font-size: min(15cqi, 19cqh) !important; }
 .slide-xmas.portrait #xmasMoon { display: none; } /* hochkant stünde der Mond hinter dem Text */
 .xmas-flourish { width: 46%; margin-top: .6cqh; overflow: visible; }

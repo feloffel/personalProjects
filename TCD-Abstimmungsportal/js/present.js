@@ -333,7 +333,6 @@ function renderChristmas() {
       <div class="xmas-sky" id="xmasSky">
         <div class="xmas-card">
           <img class="xmas-logo" src="assets/tcd-logo.jpg" alt="Logo Tauchclub Delphin e.V. Karlsruhe">
-          <p class="xmas-kicker">Der TCD wünscht allen</p>
           <h1 class="xmas-title">Frohe Weihnachten</h1>
           <svg class="xmas-flourish" viewBox="0 0 320 40" aria-hidden="true">
             <path pathLength="1" d="M6 24 C 60 6, 110 36, 160 20 S 250 4, 290 22 c 10 5 18 2 22 -6"/>
