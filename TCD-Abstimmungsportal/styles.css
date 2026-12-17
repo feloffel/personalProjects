@@ -429,7 +429,8 @@ dialog::backdrop { background: rgb(4 14 20 / .7); backdrop-filter: blur(4px); }
     radial-gradient(90% 70% at 100% 100%, #0a3346 0%, transparent 55%),
     #041018;
   color: #eef7fa;
-  font-size: clamp(14px, 1.45vw, 30px);
+  /* richtet sich nach der kleineren Seite, damit auch im Browserfenster alles passt */
+  font-size: clamp(12px, min(1.45vw, 2.5vh), 30px);
 }
 .present-stage { position: absolute; inset: 0; display: grid; place-items: center; padding: 5vh 5vw 7vh; cursor: pointer; }
 .present-stage[data-type="intro"] { padding: 0; cursor: default; }
@@ -498,22 +499,23 @@ dialog::backdrop { background: rgb(4 14 20 / .7); backdrop-filter: blur(4px); }
 .slide-category h1 { font-size: 5em; }
 
 /* Platz 3 / 2 / 1 */
-.slide-place { grid-template-rows: auto minmax(0, 1fr); height: 100%; }
-.place-head { display: flex; align-items: center; gap: .6em; justify-content: center; }
+.slide-place { grid-template-rows: auto minmax(0, 1fr); height: 100%; place-items: stretch; }
+.place-head { display: flex; align-items: center; gap: .6em; justify-content: center; justify-self: center; }
 .medal { font-size: 3.2em; line-height: 1; animation: pop .7s .25s cubic-bezier(.2, 1.6, .4, 1) both; }
 @keyframes pop { from { transform: scale(0) rotate(-30deg); } to { transform: none; } }
 .place-head > span:last-child { display: grid; text-align: left; }
 .place-label { font-size: 2.2em; font-weight: 800; line-height: 1.1; }
 .place-cat { color: #9cc0cc; }
-.place-photos { display: flex; gap: 3vw; justify-content: center; align-items: center; min-height: 0; height: 100%; width: 100%; }
+.place-photos { display: flex; gap: 3vw; justify-content: center; align-items: stretch; min-height: 0; min-width: 0; }
 
 .podium-photo { display: grid; gap: 1.2vh; justify-items: center; min-height: 0; min-width: 0; }
 .podium-photo .frame { min-height: 0; display: grid; place-items: center; }
 .podium-photo img { border-radius: .6em; box-shadow: 0 30px 80px rgb(0 0 0 / .5); object-fit: contain; }
-.podium-photo.big img { max-height: 64vh; max-width: 82vw; }
-.place-photos:not(.count-1) .frame { height: 52vh; }
-.place-photos:not(.count-1) .podium-photo.big img { max-width: 40vw; max-height: 100%; }
-.place-photos.count-3 .podium-photo.big img, .place-photos.count-4 .podium-photo.big img { max-width: 28vw; }
+/* großes Bild nimmt nur den Platz, der neben Überschrift und Text übrig bleibt */
+.podium-photo.big { grid-template-rows: minmax(0, 1fr) auto; flex: 1 1 0; max-width: 100%; }
+.podium-photo.big .frame { height: 100%; width: 100%; display: flex; align-items: center; justify-content: center; }
+.podium-photo.big img { max-height: 100%; max-width: 100%; width: auto; height: auto; }
+.place-photos.count-1 .podium-photo.big { flex: 0 1 100%; }
 .podium-photo figcaption { display: grid; gap: .15em; }
 .photo-title { font-size: 1.3em; font-weight: 700; }
 .photo-author { font-size: 1.1em; color: #7fe3f4; }
@@ -532,6 +534,9 @@ dialog::backdrop { background: rgb(4 14 20 / .7); backdrop-filter: blur(4px); }
 .podium-col .podium-photo img { max-height: 28vh; width: auto; max-width: 100%; }
 .podium-col.place-1 .podium-photo img { max-height: 36vh; }
 .podium-figs:has(> :nth-child(2)) .podium-photo img { max-height: 20vh; }
+.podium-figs:has(> :nth-child(2)) figcaption { font-size: .85em; }
+.podium-figs:has(> :nth-child(3)) figcaption { font-size: .72em; }
+.podium-col figcaption > span { overflow-wrap: anywhere; }
 .podium-col .photo-title { font-size: 1em; }
 .podium-col .photo-author { font-size: .95em; }
 .podium-col .photo-votes { font-size: .8em; }
