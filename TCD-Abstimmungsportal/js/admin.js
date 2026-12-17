@@ -108,6 +108,7 @@ function setupResults() {
   });
 
   $('#exportCsv').addEventListener('click', exportResults);
+  $('#printResults').addEventListener('click', printResults);
 
   // Ergebnisse sind beim Öffnen immer ausgeblendet und werden erst auf Knopfdruck gezeigt.
   $('#resultsToggle').addEventListener('click', () => {
@@ -157,6 +158,38 @@ function renderResults() {
         </ol>
       </section>`;
   }).join('');
+}
+
+/** Ergebnisliste mit Fotos für A4 aufbauen und drucken. Auf dem Bildschirm bleibt sie unsichtbar. */
+function printResults() {
+  if (!s.config || !s.photos) return;
+  const r = tally(s.ballots, s.photos);
+  const date = new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  $('#printArea').innerHTML = `
+    <header class="print-head">
+      <h1>${esc(s.config.title)} – Ergebnisse</h1>
+      <p>Runde ${s.config.round} · ${esc(plural(r.ballots, 'Teilnehmer', 'Teilnehmer'))} · ${date}</p>
+    </header>
+    ${activeCategories(s.config).map((c) => `
+      <section class="print-cat">
+        <h2>${esc(c.label)}</h2>
+        <table>
+          <thead><tr><th>Platz</th><th>Foto</th><th>Titel</th><th>Fotograf:in</th><th class="num">Stimmen</th><th class="num">Personen</th></tr></thead>
+          <tbody>
+            ${r[c.key].map((p) => `
+              <tr class="${p.place <= 3 && p.votes > 0 ? 'print-top' : ''}">
+                <td class="print-place">${p.place}.</td>
+                <td><img src="${p.thumb}" alt=""></td>
+                <td>${esc(p.label)}</td>
+                <td>${esc(s.authors[p.id] || '–')}</td>
+                <td class="num">${p.votes}</td>
+                <td class="num">${p.voters}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </section>`).join('')}`;
+  const imgs = [...document.querySelectorAll('#printArea img')];
+  Promise.all(imgs.map((img) => (img.complete ? null : img.decode().catch(() => {})))).then(() => window.print());
 }
 
 /** ZIP mit ergebnisse.csv und allen Fotos, nach Kategorie und Platz benannt. */
