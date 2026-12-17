@@ -160,25 +160,46 @@ function renderResults() {
   }).join('');
 }
 
-/** Ergebnisliste mit Fotos für A4 aufbauen und drucken. Auf dem Bildschirm bleibt sie unsichtbar. */
+const PRINT_CSS = `
+  @page { size: A4 portrait; margin: 14mm 12mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 10pt/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #000; background: #fff; }
+  header { margin-bottom: 6mm; border-bottom: 0.4mm solid #000; padding-bottom: 3mm; }
+  h1 { font-size: 16pt; margin: 0 0 1mm; }
+  header p { margin: 0; color: #444; }
+  section + section { break-before: page; }
+  h2 { font-size: 13pt; margin: 0 0 3mm; }
+  table { width: 100%; border-collapse: collapse; }
+  thead { display: table-header-group; }
+  th { text-align: left; font-size: 8.5pt; text-transform: uppercase; letter-spacing: .04em; color: #555; border-bottom: 0.3mm solid #000; padding: 1.5mm 2mm; }
+  td { border-bottom: 0.2mm solid #ccc; padding: 1.2mm 2mm; vertical-align: middle; }
+  tr { break-inside: avoid; }
+  img { display: block; width: 30mm; height: 20mm; object-fit: cover; border-radius: 1mm; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; width: 16mm; }
+  .place { font-weight: 700; width: 12mm; }
+  .top td { font-weight: 600; }
+  .top .place { font-size: 12pt; }
+`;
+
+/** Ergebnisliste mit Fotos (A4) in einem unsichtbaren Rahmen drucken. Die Seite selbst bleibt unverändert. */
 function printResults() {
   if (!s.config || !s.photos) return;
   const r = tally(s.ballots, s.photos);
   const date = new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
-  $('#printArea').innerHTML = `
-    <header class="print-head">
+  const body = `
+    <header>
       <h1>${esc(s.config.title)} – Ergebnisse</h1>
       <p>Runde ${s.config.round} · ${esc(plural(r.ballots, 'Teilnehmer', 'Teilnehmer'))} · ${date}</p>
     </header>
     ${activeCategories(s.config).map((c) => `
-      <section class="print-cat">
+      <section>
         <h2>${esc(c.label)}</h2>
         <table>
           <thead><tr><th>Platz</th><th>Foto</th><th>Titel</th><th>Fotograf:in</th><th class="num">Stimmen</th><th class="num">Personen</th></tr></thead>
           <tbody>
             ${r[c.key].map((p) => `
-              <tr class="${p.place <= 3 && p.votes > 0 ? 'print-top' : ''}">
-                <td class="print-place">${p.place}.</td>
+              <tr class="${p.place <= 3 && p.votes > 0 ? 'top' : ''}">
+                <td class="place">${p.place}.</td>
                 <td><img src="${p.thumb}" alt=""></td>
                 <td>${esc(p.label)}</td>
                 <td>${esc(s.authors[p.id] || '–')}</td>
@@ -188,8 +209,23 @@ function printResults() {
           </tbody>
         </table>
       </section>`).join('')}`;
-  const imgs = [...document.querySelectorAll('#printArea img')];
-  Promise.all(imgs.map((img) => (img.complete ? null : img.decode().catch(() => {})))).then(() => window.print());
+
+  $('#printFrame')?.remove();
+  const frame = document.createElement('iframe');
+  frame.id = 'printFrame';
+  frame.title = 'Druckansicht';
+  frame.setAttribute('aria-hidden', 'true');
+  frame.tabIndex = -1;
+  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;pointer-events:none;';
+  frame.srcdoc = `<!doctype html><html lang="de"><head><meta charset="utf-8">
+    <title>Ergebnisse Runde ${s.config.round}</title><style>${PRINT_CSS}</style></head><body>${body}</body></html>`;
+  frame.addEventListener('load', async () => {
+    const win = frame.contentWindow;
+    await Promise.all([...win.document.images].map((img) => img.decode().catch(() => {})));
+    win.focus();
+    win.print();
+  }, { once: true });
+  document.body.appendChild(frame);
 }
 
 /** ZIP mit ergebnisse.csv und allen Fotos, nach Kategorie und Platz benannt. */

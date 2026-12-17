@@ -611,27 +611,3 @@ body.idle .present { cursor: none; }
   font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
   padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); vertical-align: middle;
 }
-
-/* ---------- Drucken (Admin: Ergebnisliste auf A4) ---------- */
-.print-area { display: none; }
-@media print {
-  @page { size: A4 portrait; margin: 14mm 12mm; }
-  html, body { background: #fff !important; color: #000 !important; }
-  body > :not(.print-area) { display: none !important; }
-  .print-area { display: block; font: 10pt/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #000; }
-  .print-head { margin-bottom: 6mm; border-bottom: 0.4mm solid #000; padding-bottom: 3mm; }
-  .print-head h1 { font-size: 16pt; margin: 0 0 1mm; }
-  .print-head p { margin: 0; color: #444; }
-  .print-cat + .print-cat { break-before: page; }
-  .print-cat h2 { font-size: 13pt; margin: 0 0 3mm; }
-  .print-area table { width: 100%; border-collapse: collapse; }
-  .print-area thead { display: table-header-group; }
-  .print-area th { text-align: left; font-size: 8.5pt; text-transform: uppercase; letter-spacing: .04em; color: #555; border-bottom: 0.3mm solid #000; padding: 1.5mm 2mm; }
-  .print-area td { border-bottom: 0.2mm solid #ccc; padding: 1.2mm 2mm; vertical-align: middle; }
-  .print-area tr { break-inside: avoid; }
-  .print-area img { display: block; width: 30mm; height: 20mm; object-fit: cover; border-radius: 1mm; }
-  .print-area .num { text-align: right; font-variant-numeric: tabular-nums; width: 16mm; }
-  .print-area .print-place { font-weight: 700; width: 12mm; }
-  .print-area .print-top td { font-weight: 600; }
-  .print-area .print-top .print-place { font-size: 12pt; }
-}
