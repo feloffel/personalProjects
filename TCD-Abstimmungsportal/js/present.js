@@ -102,6 +102,13 @@ function render() {
     return;
   }
 
+  // Seitenverhältnis merken, damit das Bild beim Nachladen nicht die Größe ändert
+  const setAspect = (img) => { if (img.naturalWidth) img.style.setProperty('--ar', img.naturalWidth / img.naturalHeight); };
+  stage.querySelectorAll('.podium-photo.big img').forEach((img) => {
+    if (img.complete) setAspect(img);
+    else img.addEventListener('load', () => setAspect(img), { once: true });
+  });
+
   // große Bilder nachladen
   stage.querySelectorAll('img[data-full]').forEach(async (img) => {
     const photo = p.photos.byId[img.dataset.full];

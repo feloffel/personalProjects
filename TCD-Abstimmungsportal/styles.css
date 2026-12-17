@@ -513,8 +513,9 @@ dialog::backdrop { background: rgb(4 14 20 / .7); backdrop-filter: blur(4px); }
 .podium-photo img { border-radius: .6em; box-shadow: 0 30px 80px rgb(0 0 0 / .5); object-fit: contain; }
 /* großes Bild nimmt nur den Platz, der neben Überschrift und Text übrig bleibt */
 .podium-photo.big { grid-template-rows: minmax(0, 1fr) auto; flex: 1 1 0; max-width: 100%; }
-.podium-photo.big .frame { height: 100%; width: 100%; display: flex; align-items: center; justify-content: center; }
-.podium-photo.big img { max-height: 100%; max-width: 100%; width: auto; height: auto; }
+.podium-photo.big .frame { container-type: size; height: 100%; width: 100%; display: flex; align-items: center; justify-content: center; }
+/* feste Größe aus Seitenverhältnis (--ar) und freiem Platz: ändert sich nicht, wenn das große Bild nachlädt */
+.podium-photo.big img { width: min(100cqw, calc(100cqh * var(--ar, 1.5))); height: auto; max-width: none; max-height: none; }
 .place-photos.count-1 .podium-photo.big { flex: 0 1 100%; }
 .podium-photo figcaption { display: grid; gap: .15em; }
 .photo-title { font-size: 1.3em; font-weight: 700; }

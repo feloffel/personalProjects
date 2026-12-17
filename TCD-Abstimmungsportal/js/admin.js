@@ -6,8 +6,9 @@ import {
   $, $$, esc, showView, toast, plural, confirmDialog, modeUrl,
 } from './util.js';
 import {
-  CATEGORIES, PICKS, activeCategories, watchConfig, watchPhotos, watchBallots, tally, saveConfig,
+  CATEGORIES, PICKS, activeCategories, watchConfig, watchPhotos, watchBallots, tally, saveConfig, getFullImage,
 } from './data.js';
+import { makeZip, dataUrlToBytes } from './zip.js';
 import { changePassword, logout } from './adminAuth.js';
 import { prepareImage } from './images.js';
 import { PLACEHOLDERS } from './placeholders.js';
@@ -106,7 +107,7 @@ function setupResults() {
     } catch (err) { onError(err); }
   });
 
-  $('#exportCsv').addEventListener('click', exportCsv);
+  $('#exportCsv').addEventListener('click', exportResults);
 
   // Ergebnisse sind beim Öffnen immer ausgeblendet und werden erst auf Knopfdruck gezeigt.
   $('#resultsToggle').addEventListener('click', () => {
@@ -158,19 +159,42 @@ function renderResults() {
   }).join('');
 }
 
-function exportCsv() {
+/** ZIP mit ergebnisse.csv und allen Fotos, nach Kategorie und Platz benannt. */
+async function exportResults() {
   if (!s.photos) return;
-  const r = tally(s.ballots, s.photos);
-  const rows = [['Kategorie', 'Platz', 'Nr', 'Titel', 'Fotograf:in', 'Stimmen', 'Personen', 'Höchste Stimme']];
-  for (const c of activeCategories(s.config)) {
-    for (const p of r[c.key]) rows.push([c.label, p.place, p.number, p.title || '', s.authors[p.id] || '', p.votes, p.voters, p.tops]);
+  const btn = $('#exportCsv');
+  btn.disabled = true;
+  btn.textContent = 'Export läuft …';
+  try {
+    const r = tally(s.ballots, s.photos);
+    const safe = (text) => String(text).replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 80);
+    const used = new Set();
+    const files = [];
+    const rows = [['Kategorie', 'Platz', 'Nr', 'Titel', 'Fotograf:in', 'Stimmen', 'Personen', 'Höchste Stimme', 'Foto-Datei']];
+    for (const c of activeCategories(s.config)) {
+      for (const p of r[c.key]) {
+        let name = `${c.label}/${String(p.place).padStart(2, '0')}. Platz - ${safe(p.label)}`;
+        for (let i = 2; used.has(name); i++) name = `${c.label}/${String(p.place).padStart(2, '0')}. Platz - ${safe(p.label)} (${i})`;
+        used.add(name);
+        const path = `${name}.jpg`;
+        files.push({ name: path, data: dataUrlToBytes(await getFullImage(p)) });
+        rows.push([c.label, p.place, p.number, p.title || '', s.authors[p.id] || '', p.votes, p.voters, p.tops, path]);
+      }
+    }
+    const csv = '\ufeff' + rows.map((row) => row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+    files.unshift({ name: 'ergebnisse.csv', data: csv });
+
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(makeZip(files));
+    a.download = `ergebnisse-runde-${s.config.round}.zip`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } catch (err) {
+    onError(err);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Export';
   }
-  const csv = '﻿' + rows.map((row) => row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  a.download = `ergebnisse-runde-${s.config.round}.csv`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 /* ---------- Bilder ---------- */
