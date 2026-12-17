@@ -40,7 +40,7 @@ export const DEFAULT_CONFIG = {
   enabledSuess: true,
   enabledSalz: true,
   finale: 'collage', // letzte Folie der Präsentation: 'collage' | 'grid' | 'off'
-  christmas: true, // Weihnachtsfolie nach „Danke fürs Mitmachen“
+  christmas: true, // Weihnachtsfolie ganz am Ende der Präsentation
 };
 export const FINALES = ['collage', 'grid', 'off'];
 

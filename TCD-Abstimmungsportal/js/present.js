@@ -58,9 +58,9 @@ function slides() {
     if (groups.length) list.push({ type: 'summary', cat: c, groups: [...groups].reverse() });
   }
   list.push({ type: 'end' });
-  if (p.config.christmas) list.push({ type: 'xmas' });
   if (p.config.finale === 'collage') list.push({ type: 'collage' });
   if (p.config.finale === 'grid') list.push({ type: 'grid' });
+  if (p.config.christmas) list.push({ type: 'xmas' });
   return list;
 }
 
@@ -92,6 +92,7 @@ function render() {
   stage.dataset.type = slide.type;
   stopSlideshow();
   stopCollage();
+  stopSnow();
   stage.innerHTML = renderSlide(slide);
   stage.firstElementChild?.classList.add('enter');
 
@@ -107,6 +108,10 @@ function render() {
   }
   if (slide.type === 'collage') {
     startCollage();
+    return;
+  }
+  if (slide.type === 'xmas') {
+    startSnow();
     return;
   }
   if (slide.type === 'grid') {
@@ -182,64 +187,210 @@ function startSlideshow() {
   nextShowPhoto();
 }
 
-/* ---------- Weihnachtsfolie ---------- */
+/* ---------- Weihnachtsfolie ----------
+   Gezeichnete Winterlandschaft im Stil einer Weihnachtskarte. Die Formen entstehen aus einem
+   festen Zufallswert, sehen also jedes Mal gleich aus, aber nicht schablonenhaft. */
 
-function renderChristmas() {
-  const rand = (a, b) => a + Math.random() * (b - a);
+function seeded(seed) { // kleiner, reproduzierbarer Zufallsgenerator
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
-  // Schneeflocken: fallen endlos, jede mit eigener Größe, Geschwindigkeit und Schaukeln
-  const flakes = Array.from({ length: 70 }, () => {
-    const size = rand(0.5, 1.6);
-    const fall = rand(9, 20);
-    return `<span class="flake" style="left:${rand(0, 100).toFixed(1)}%;font-size:${size.toFixed(2)}em;opacity:${rand(0.35, 0.95).toFixed(2)};
-      animation-duration:${fall.toFixed(1)}s;animation-delay:-${rand(0, fall).toFixed(1)}s"><span style="animation-duration:${rand(2.5, 5).toFixed(1)}s">❄</span></span>`;
+function christmasScene() {
+  const rnd = seeded(1224);
+  const r = (a, b) => a + rnd() * (b - a);
+  const f = (n) => n.toFixed(1);
+
+  // Himmel: kleine Sterne
+  const stars = Array.from({ length: 46 }, () => {
+    const x = r(30, 1570), y = r(20, 470), s = r(0.8, 2.1);
+    return `<circle class="sky-star" cx="${f(x)}" cy="${f(y)}" r="${f(s)}" style="animation-delay:-${f(r(0, 6))}s;animation-duration:${f(r(3, 7))}s"/>`;
   }).join('');
 
-  // Stern: 5 Zacken
-  const star = Array.from({ length: 10 }, (_, k) => {
+  // kleine Tannen auf dem hinteren Hügel
+  const pine = (x, y, h, color) => {
+    const w = h * 0.36;
+    return `<path fill="${color}" d="M${f(x)} ${f(y - h)} L${f(x + w * 0.55)} ${f(y - h * 0.55)} L${f(x + w * 0.3)} ${f(y - h * 0.55)}
+      L${f(x + w * 0.8)} ${f(y - h * 0.15)} L${f(x + w * 0.45)} ${f(y - h * 0.15)} L${f(x + w)} ${f(y)} L${f(x - w)} ${f(y)}
+      L${f(x - w * 0.45)} ${f(y - h * 0.15)} L${f(x - w * 0.8)} ${f(y - h * 0.15)} L${f(x - w * 0.3)} ${f(y - h * 0.55)}
+      L${f(x - w * 0.55)} ${f(y - h * 0.55)} Z"/>`;
+  };
+  const farPines = [[90, 700, 70], [150, 694, 52], [990, 668, 60], [1040, 672, 82], [1100, 676, 56],
+    [1380, 650, 74], [1440, 656, 54], [1520, 648, 66]].map(([x, y, h]) => pine(x, y, h, '#294863')).join('');
+  const midPines = [[820, 760, 92], [880, 764, 64], [1500, 742, 96], [1555, 750, 70], [70, 790, 84]]
+    .map(([x, y, h]) => pine(x, y, h, '#1f3a52')).join('');
+
+  // Der große Baum: Etagen mit hängenden Zweigspitzen, links dunkler, rechts heller
+  const cx = 470, top = 300, baseY = 742, tiers = 5;
+  let tree = '', lights = '', snowCaps = '', baubles = '';
+  for (let i = 0; i < tiers; i++) {
+    const yt = top + i * 86 - (i ? 22 : 0);
+    const yb = top + (i + 1) * 86 + 26;
+    const w = 70 + i * 46 + r(-6, 6);
+    const n = 4 + i;
+    const tips = Array.from({ length: n + 1 }, (_, k) => [cx - w + (2 * w * k) / n + r(-6, 6), yb + r(-4, 8) - Math.sin((k / n) * Math.PI) * 10]);
+    tips[0][0] = cx - w; tips[n][0] = cx + w;
+    const scallops = (from, to, dir) => {
+      let d = '';
+      for (let k = from; dir > 0 ? k < to : k > to; k += dir) {
+        const [x1, y1] = tips[k], [x2, y2] = tips[k + dir];
+        d += ` Q${f((x1 + x2) / 2)} ${f(Math.min(y1, y2) - r(14, 22))} ${f(x2)} ${f(y2)}`;
+      }
+      return d;
+    };
+    const sideL = `Q${f(cx - w * 0.42)} ${f(yt + (yb - yt) * 0.5)} ${f(tips[0][0])} ${f(tips[0][1])}`;
+    const mid = Math.round(n / 2);
+    tree += `<path class="tier" fill="#1c5537" d="M${cx} ${yt} ${sideL}${scallops(0, n, 1)} Q${f(cx + w * 0.42)} ${f(yt + (yb - yt) * 0.5)} ${cx} ${yt} Z"/>`;
+    tree += `<path class="tier" fill="#2a7247" d="M${cx + 2} ${yt + 6} Q${f(cx + w * 0.42)} ${f(yt + (yb - yt) * 0.5)} ${f(tips[n][0])} ${f(tips[n][1])}${scallops(n, mid, -1)}
+      Q${f(cx + 14)} ${f(yb - (yb - yt) * 0.45)} ${cx + 2} ${yt + 6} Z"/>`;
+    // Schnee auf einigen Zweigspitzen
+    tips.forEach(([x, y], k) => {
+      if (k === 0 || k === n || rnd() < 0.45) return;
+      snowCaps += `<path fill="#eef4f8" d="M${f(x - 13)} ${f(y - 9)} q13 -9 26 0 q-4 5 -13 5 q-9 0 -13 -5z"/>`;
+    });
+    // Lichterkette: eine durchhängende Linie über die Etage
+    if (i > 0) {
+      const y0 = yt + (yb - yt) * 0.45, x0 = cx - w * 0.62, x1 = cx + w * 0.7, y1 = y0 + 22, sag = 26;
+      const qx = (x0 + x1) / 2, qy = Math.max(y0, y1) + sag;
+      lights += `<path class="wire" d="M${f(x0)} ${f(y0)} Q${f(qx)} ${f(qy)} ${f(x1)} ${f(y1)}"/>`;
+      const bulbs = 5 + i;
+      for (let b = 1; b < bulbs; b++) {
+        const t = b / bulbs;
+        const bx = (1 - t) ** 2 * x0 + 2 * (1 - t) * t * qx + t * t * x1;
+        const by = (1 - t) ** 2 * y0 + 2 * (1 - t) * t * qy + t * t * y1;
+        const c = ['#ffd98a', '#ff9a6b', '#fff3d6', '#ffbf5e'][(b + i) % 4];
+        lights += `<g class="bulb" style="--c:${c};animation-delay:${f(0.6 + i * 0.25 + b * 0.07)}s, ${f(r(0, 3))}s;animation-duration:.6s, ${f(r(1.6, 3.2))}s">
+          <circle cx="${f(bx)}" cy="${f(by + 7)}" r="13" fill="${c}" opacity=".22"/><circle cx="${f(bx)}" cy="${f(by + 7)}" r="5.2" fill="${c}"/></g>`;
+      }
+    }
+    // ein paar Kugeln
+    for (let b = 0; b < (i ? 2 : 0); b++) {
+      const bx = cx + r(-w * 0.55, w * 0.55), by = r(yt + (yb - yt) * 0.55, yb - 18);
+      const col = rnd() < 0.5 ? '#b8323b' : '#d9a441';
+      baubles += `<line x1="${f(bx)}" y1="${f(by - 16)}" x2="${f(bx)}" y2="${f(by - 9)}" stroke="#d8c08a" stroke-width="1.5"/>
+        <circle cx="${f(bx)}" cy="${f(by)}" r="10" fill="${col}"/><circle cx="${f(bx - 3.5)}" cy="${f(by - 3.5)}" r="2.6" fill="#fff" opacity=".55"/>`;
+    }
+  }
+
+  // Stern
+  const starPts = Array.from({ length: 10 }, (_, k) => {
     const a = (-90 + k * 36) * (Math.PI / 180);
-    const r = k % 2 ? 7.5 : 17;
-    return `${(120 + r * Math.cos(a)).toFixed(1)},${(22 + r * Math.sin(a)).toFixed(1)}`;
+    const rad = k % 2 ? 13 : 31;
+    return `${f(cx + rad * Math.cos(a))},${f(top - 14 + rad * Math.sin(a))}`;
   }).join(' ');
 
-  // Lichter: [x, y, Farbe]
-  const lights = [
-    [96, 84, '#ff5a5a'], [140, 76, '#ffd166'], [118, 100, '#7fe3f4'],
-    [82, 132, '#ffd166'], [150, 126, '#ff5a5a'], [112, 142, '#ffffff'], [168, 146, '#7fe3f4'], [70, 148, '#7fe3f4'],
-    [60, 196, '#ff5a5a'], [100, 186, '#7fe3f4'], [140, 192, '#ffd166'], [182, 196, '#ffffff'], [122, 172, '#ff5a5a'],
-    [44, 244, '#ffd166'], [84, 236, '#ffffff'], [126, 246, '#7fe3f4'], [166, 236, '#ff5a5a'], [200, 244, '#ffd166'], [148, 214, '#ffffff'],
-  ].map(([x, y, c], i) => `<circle class="light" cx="${x}" cy="${y}" r="5.2" fill="${c}"
-      style="--c:${c};animation-delay:${(2.2 + i * 0.09).toFixed(2)}s, ${(3 + rand(0, 2)).toFixed(2)}s;animation-duration:.5s, ${rand(1.2, 2.4).toFixed(2)}s"/>`).join('');
+  // Geschenke
+  const gift = (x, y, w, h, body, ribbon) => `
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${body}"/>
+    <rect x="${x + w / 2 - 5}" y="${y}" width="10" height="${h}" fill="${ribbon}"/>
+    <rect x="${x}" y="${y + h * 0.32}" width="${w}" height="8" fill="${ribbon}"/>
+    <path d="M${x + w / 2} ${y} q-18 -20 -22 -6 q-2 9 22 6 q18 -20 22 -6 q2 9 -22 6" fill="none" stroke="${ribbon}" stroke-width="4" stroke-linecap="round"/>`;
 
   return `
+    <svg class="xmas-scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="xSky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#0a1a2e"/><stop offset=".6" stop-color="#16304d"/><stop offset="1" stop-color="#25496b"/>
+        </linearGradient>
+        <radialGradient id="xStarHalo"><stop offset="0" stop-color="#ffe7a3" stop-opacity=".45"/><stop offset=".45" stop-color="#ffe7a3" stop-opacity=".12"/><stop offset="1" stop-color="#ffe7a3" stop-opacity="0"/></radialGradient>
+        <radialGradient id="xMoonHalo"><stop offset="0" stop-color="#fff6dc" stop-opacity=".22"/><stop offset="1" stop-color="#fff6dc" stop-opacity="0"/></radialGradient>
+        <filter id="xGrain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .05 0"/></filter>
+      </defs>
+      <rect width="1600" height="900" fill="url(#xSky)"/>
+      ${stars}
+      <circle cx="285" cy="118" r="120" fill="url(#xMoonHalo)"/>
+      <path d="M310 72 a50 50 0 1 0 22 86 a42 42 0 1 1 -22 -86z" fill="#f6ecd2"/>
+      <path d="M0 700 C 220 640 420 690 640 664 S 1060 610 1280 640 S 1520 630 1600 620 L1600 900 L0 900 Z" fill="#9fb6c9"/>
+      ${farPines}
+      <path d="M0 770 C 260 724 520 780 760 752 S 1180 716 1420 738 S 1560 744 1600 736 L1600 900 L0 900 Z" fill="#cfdde8"/>
+      ${midPines}
+      <path d="M0 818 C 300 780 560 806 820 800 S 1300 776 1600 800 L1600 900 L0 900 Z" fill="#eef4f8"/>
+      <ellipse cx="${cx}" cy="${baseY + 46}" rx="250" ry="20" fill="#dfe8ef"/>
+      <rect x="${cx - 20}" y="${baseY - 40}" width="40" height="84" rx="4" fill="#5b3a26"/>
+      <g class="tree">${tree}${snowCaps}${baubles}${lights}</g>
+      <circle class="star-halo" cx="${cx}" cy="${top - 14}" r="70" fill="url(#xStarHalo)"/>
+      <polygon class="xmas-star" points="${starPts}" fill="#f4c34f" stroke="#d99b2b" stroke-width="2" stroke-linejoin="round"/>
+      ${gift(cx - 196, baseY + 10, 70, 52, '#b8323b', '#f1e3c2')}
+      ${gift(cx + 118, baseY + 18, 58, 44, '#2c5d8f', '#f4c34f')}
+      ${gift(cx + 186, baseY + 34, 40, 30, '#d9a441', '#b8323b')}
+      <rect width="1600" height="900" filter="url(#xGrain)" opacity=".6"/>
+    </svg>`;
+}
+
+function renderChristmas() {
+  return `
     <div class="slide slide-xmas">
-      <div class="snow" aria-hidden="true">${flakes}</div>
-      <svg class="xmas-tree" viewBox="0 0 240 300" role="img" aria-label="Geschmückter Weihnachtsbaum">
-        <defs>
-          <linearGradient id="treeGreen" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#3fbf73"/><stop offset="1" stop-color="#17663c"/>
-          </linearGradient>
-          <radialGradient id="starGlow"><stop offset="0" stop-color="#fff6c2" stop-opacity=".9"/><stop offset="1" stop-color="#ffd166" stop-opacity="0"/></radialGradient>
-        </defs>
-        <ellipse class="ground" cx="120" cy="286" rx="108" ry="12"/>
-        <rect class="trunk" x="108" y="250" width="24" height="36" rx="3"/>
-        <path class="tier" style="animation-delay:.2s" d="M120 140 L222 252 Q171 268 120 257 Q69 268 18 252 Z"/>
-        <path class="tier" style="animation-delay:.55s" d="M120 96 L202 202 Q161 216 120 206 Q79 216 38 202 Z"/>
-        <path class="tier" style="animation-delay:.9s" d="M120 56 L182 152 Q151 164 120 156 Q89 164 58 152 Z"/>
-        <path class="tier" style="animation-delay:1.25s" d="M120 26 L162 104 Q141 114 120 108 Q99 114 78 104 Z"/>
-        <path class="garland" style="animation-delay:1.7s" pathLength="1" d="M40 232 Q120 262 206 222"/>
-        <path class="garland" style="animation-delay:1.95s" pathLength="1" d="M58 182 Q120 206 184 174"/>
-        <path class="garland" style="animation-delay:2.2s" pathLength="1" d="M78 134 Q120 152 164 128"/>
-        ${lights}
-        <circle class="star-glow" cx="120" cy="22" r="34" fill="url(#starGlow)"/>
-        <polygon class="star" points="${star}"/>
-      </svg>
-      <div class="xmas-text">
+      ${christmasScene()}
+      <canvas class="xmas-snow" id="xmasSnow" aria-hidden="true"></canvas>
+      <div class="xmas-card">
         <img class="xmas-logo" src="assets/tcd-logo.jpg" alt="Logo Tauchclub Delphin e.V. Karlsruhe">
-        <p class="xmas-kicker">TCD wünscht allen</p>
-        <h1 class="xmas-title">Frohe Weihnachten!</h1>
+        <p class="xmas-kicker">Der TCD wünscht allen</p>
+        <h1 class="xmas-title">Frohe Weihnachten</h1>
+        <svg class="xmas-flourish" viewBox="0 0 320 40" aria-hidden="true">
+          <path pathLength="1" d="M6 24 C 60 6, 110 36, 160 20 S 250 4, 290 22 c 10 5 18 2 22 -6"/>
+        </svg>
       </div>
     </div>`;
+}
+
+/** Schnee: weiche Flocken in drei Tiefen, die leicht im Wind treiben. */
+function startSnow() {
+  stopSnow();
+  const canvas = $('#xmasSnow');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  let W = 0, H = 0;
+  const resize = () => {
+    W = canvas.clientWidth; H = canvas.clientHeight;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  resize();
+  const layers = [
+    { count: 90, r: [0.7, 1.4], speed: [12, 22], alpha: 0.45 },
+    { count: 60, r: [1.5, 2.4], speed: [24, 40], alpha: 0.7 },
+    { count: 26, r: [2.6, 3.8], speed: [44, 66], alpha: 0.9 },
+  ];
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const flakes = layers.flatMap((L) => Array.from({ length: L.count }, () => ({
+    x: Math.random(), y: Math.random(), r: rand(...L.r), v: rand(...L.speed), a: L.alpha * rand(0.7, 1),
+    phase: Math.random() * Math.PI * 2, sway: rand(8, 26),
+  })));
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let last = performance.now(), t = 0;
+  const frame = (now) => {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now; t += dt;
+    if (canvas.clientWidth !== W || canvas.clientHeight !== H) resize();
+    ctx.clearRect(0, 0, W, H);
+    const wind = Math.sin(t * 0.15) * 10;
+    for (const fl of flakes) {
+      if (!reduced) {
+        fl.y += (fl.v * dt) / H;
+        fl.x += (wind * dt * (fl.r / 2)) / W;
+        if (fl.y > 1.02) { fl.y = -0.02; fl.x = Math.random(); }
+        if (fl.x > 1.02) fl.x = -0.02; else if (fl.x < -0.02) fl.x = 1.02;
+      }
+      const x = fl.x * W + Math.sin(t * 0.8 + fl.phase) * fl.sway;
+      ctx.globalAlpha = fl.a;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(x, fl.y * H, fl.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (!reduced) p.snow = requestAnimationFrame(frame);
+  };
+  p.snow = requestAnimationFrame(frame);
+}
+
+function stopSnow() {
+  cancelAnimationFrame(p.snow);
+  p.snow = null;
 }
 
 /* ---------- Abschluss-Collage ----------
