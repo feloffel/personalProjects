@@ -9,7 +9,7 @@ import {
   $, esc, showView, plural, modeUrl, toast,
 } from './util.js';
 import {
-  CATEGORIES, PICKS, activeCategories, watchConfig, watchPhotos, watchBallots, tally, podium, getFullImage, saveConfig,
+  CATEGORIES, activeCategories, watchConfig, watchPhotos, watchBallots, tally, podium, getFullImage, saveConfig,
 } from './data.js';
 import { qrSvg } from './qr.js';
 
@@ -121,10 +121,8 @@ function renderIntro() {
       <div class="show-bar">
         <div class="bar-text">
           <strong>Jetzt abstimmen!</strong>
-          <span id="introHow"></span>
-          <small>${esc(url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</small>
         </div>
-        <div class="bar-count" aria-live="polite"><strong id="introCount">0</strong><span id="introCountLabel">Stimmzettel</span></div>
+        <div class="bar-count" aria-live="polite"><strong id="introCount">0</strong><span id="introCountLabel">Teilnehmer</span></div>
         <div class="bar-action" id="introAction"></div>
       </div>
     </div>`;
@@ -134,13 +132,7 @@ function updateIntro() {
   const { config } = p;
   const r = tally(p.ballots, p.photos);
   $('#introCount').textContent = r.ballots;
-  $('#introCountLabel').textContent = 'Stimmzettel abgegeben';
-  const pts = activeCategories(config).map((c) => config[c.pointsField]);
-  $('#introHow').textContent = pts.length === 1
-    ? `QR-Code scannen · ${PICKS} Bilder wählen, ${pts[0]} Stimmen verteilen`
-    : pts[0] === pts[1]
-    ? `QR-Code scannen · ${PICKS} Bilder, ${pts[0]} Stimmen pro Kategorie`
-    : `QR-Code scannen · ${PICKS} Bilder pro Kategorie`;
+  $('#introCountLabel').textContent = 'Teilnehmer';
 
   const action = $('#introAction');
   const want = config.open ? 'open' : 'closed';

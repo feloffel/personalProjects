@@ -364,6 +364,8 @@ dialog::backdrop { background: rgb(4 14 20 / .7); backdrop-filter: blur(4px); }
 .status-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .results-grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); align-items: start; }
+.results-reveal { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 16px; }
+.results-reveal p { margin: 0; }
 .result-card h2 { margin-bottom: 12px; }
 .result-list { list-style: none; padding: 0; display: grid; gap: 6px; }
 .result-list li {

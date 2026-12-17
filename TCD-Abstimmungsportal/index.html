@@ -101,7 +101,7 @@
       <div class="status-card">
         <div>
           <p class="status-line"><span class="dot" id="openDot"></span><strong id="openText">Abstimmung offen</strong></p>
-          <p class="muted"><span id="roundText">Runde 1</span> · <span id="ballotCount">0 Stimmzettel</span></p>
+          <p class="muted"><span id="roundText">Runde 1</span> · <span id="ballotCount">0 Teilnehmer</span></p>
         </div>
         <div class="status-actions">
           <button class="btn btn-primary" type="button" id="toggleOpen">Abstimmung schließen</button>
@@ -109,7 +109,11 @@
           <button class="btn btn-danger" type="button" id="newRound">Zurücksetzen</button>
         </div>
       </div>
-      <div class="results-grid" id="resultsLists"></div>
+      <div class="results-reveal">
+        <p class="muted" id="resultsHiddenNote">Die Ergebnisse sind ausgeblendet, damit sie niemand zufällig sieht.</p>
+        <button class="btn" type="button" id="resultsToggle" aria-controls="resultsLists" aria-expanded="false">Ergebnisse anzeigen</button>
+      </div>
+      <div class="results-grid" id="resultsLists" hidden></div>
     </div>
 
     <!-- Bilder -->

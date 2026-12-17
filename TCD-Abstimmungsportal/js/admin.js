@@ -14,7 +14,7 @@ import { PLACEHOLDERS } from './placeholders.js';
 import { qrSvg } from './qr.js';
 
 const s = {
-  user: null, config: null, photos: null, ballots: [], authors: {}, stopBallots: null, round: null,
+  user: null, config: null, photos: null, ballots: [], authors: {}, stopBallots: null, round: null, showResults: false,
 };
 
 export function startAdmin(user) {
@@ -52,7 +52,11 @@ export function startAdmin(user) {
 
 function onError(err) {
   console.error(err);
-  toast('Fehler beim Laden: ' + (err.code || err.message), 'error');
+  if (err.code === 'permission-denied') {
+    toast('Nicht erlaubt (permission-denied). Sind die aktuellen Firestore-Regeln veröffentlicht?', 'error');
+  } else {
+    toast('Fehler: ' + (err.code || err.message), 'error');
+  }
 }
 
 /* ---------- Tabs ---------- */
@@ -91,7 +95,7 @@ function setupResults() {
     const ok = await confirmDialog({
       title: 'Alle Stimmen zurücksetzen?',
       bodyHtml: `<p>Es startet eine neue Runde mit 0 Stimmen. Jedes Handy kann danach wieder einmal abstimmen.</p>
-        <p class="muted small">Die ${esc(plural(s.ballots.length, 'bisherige Stimmzettel', 'bisherigen Stimmzettel'))} zählen dann nicht mehr.</p>`,
+        <p class="muted small">Die Stimmen der bisherigen ${esc(plural(s.ballots.length, 'Teilnehmer', 'Teilnehmer'))} zählen dann nicht mehr.</p>`,
       ok: 'Zurücksetzen',
       danger: true,
     });
@@ -103,6 +107,12 @@ function setupResults() {
   });
 
   $('#exportCsv').addEventListener('click', exportCsv);
+
+  // Ergebnisse sind beim Öffnen immer ausgeblendet und werden erst auf Knopfdruck gezeigt.
+  $('#resultsToggle').addEventListener('click', () => {
+    s.showResults = !s.showResults;
+    renderResults();
+  });
 }
 
 function renderStatus() {
@@ -118,7 +128,13 @@ function renderStatus() {
 function renderResults() {
   if (!s.config || !s.photos) return;
   const r = tally(s.ballots, s.photos);
-  $('#ballotCount').textContent = plural(r.ballots, 'Stimmzettel', 'Stimmzettel') + ' abgegeben';
+  $('#ballotCount').textContent = plural(r.ballots, 'Teilnehmer', 'Teilnehmer');
+  const shown = !!s.showResults;
+  $('#resultsToggle').textContent = shown ? 'Ergebnisse ausblenden' : 'Ergebnisse anzeigen';
+  $('#resultsToggle').setAttribute('aria-expanded', String(shown));
+  $('#resultsHiddenNote').hidden = shown;
+  $('#resultsLists').hidden = !shown;
+  if (!shown) { $('#resultsLists').innerHTML = ''; return; }
   $('#resultsLists').innerHTML = activeCategories(s.config).map((c) => {
     const list = r[c.key];
     const max = Math.max(1, ...list.map((p) => p.votes));
@@ -359,7 +375,7 @@ async function onCategoryToggle(event) {
   if (s.ballots.length > 0) {
     const ok = await confirmDialog({
       title: `${cat.label} ${turnOn ? 'einschalten' : 'ausschalten'}?`,
-      bodyHtml: `<p>In dieser Runde wurden schon ${esc(plural(s.ballots.length, 'Stimmzettel', 'Stimmzettel'))} abgegeben.
+      bodyHtml: `<p>In dieser Runde haben schon ${esc(plural(s.ballots.length, 'Teilnehmer', 'Teilnehmer'))} abgestimmt.
         ${turnOn
           ? 'Wer schon abgestimmt hat, hat für diese Kategorie keine Stimmen vergeben.'
           : 'Die Stimmen in dieser Kategorie werden dann nicht mehr angezeigt.'}</p>
