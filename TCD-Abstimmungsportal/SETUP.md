@@ -2,12 +2,12 @@
 
 ## What changed
 
-- **One vote per phone.** Each phone gets an anonymous Firebase sign-in, and the database stores one ballot per phone per round. The database rules refuse a second ballot from the same phone, even after a reload, clearing the cache or tapping twice. Votes can't be changed or deleted afterwards.
+- **One vote per phone.** Each phone gets an anonymous Firebase sign-in, and the database stores one ballot per phone. The database rules refuse a second ballot from the same phone, even after a reload, clearing the cache or tapping twice. Votes can't be changed or deleted afterwards.
 - **Admin password.** `?admin`, `?multi` and `?presentation` now ask for a password once per device. The database checks the password itself, so nobody can reset or change votes with a script.
 - **Photos are managed in the admin page.** Under **Bilder** you can upload, name, sort, move between categories and delete photos. Photographer names are only visible to admins, so the vote stays anonymous.
 - **Categories on/off.** Under **Einstellungen → Kategorien** you can switch Süßwasser or Salzwasser off completely (for example if nobody submitted photos for it). Guests then see only the other category, without tabs, and the presentation skips it. At least one category always stays on. Its photos stay saved.
 - **Open/close voting.** In the admin page, **Abstimmung schließen / öffnen**. Guests' screens update live.
-- **Reset** starts a new round. Old ballots stay in the database but no longer count.
+- **Zurücksetzen** sets all votes back to 0 and lets every phone vote once more. Old ballots stay in the database but no longer count.
 - **New design.** Two-column photo grid on phones, category tabs, a large photo view with swipe, a review step before voting, dark mode, keyboard and screen-reader support.
 - **Voting.** In each category everyone picks exactly 3 photos and spreads 6 votes over them; each photo gets 1–3 votes (3-2-1 or 2-2-2). The 6 can be changed under Einstellungen (3–9). The database rejects any other split.
 - **Ranking.** Most votes wins. On equal votes, the photo chosen by more people wins. If that's equal too, the photo that more people gave their highest vote wins. Only if all three are equal do photos share a place.

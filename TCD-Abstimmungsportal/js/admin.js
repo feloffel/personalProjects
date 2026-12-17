@@ -95,7 +95,7 @@ function setupResults() {
   $('#newRound').addEventListener('click', async () => {
     const ok = await confirmDialog({
       title: 'Alle Stimmen zurücksetzen?',
-      bodyHtml: `<p>Es startet eine neue Runde mit 0 Stimmen. Jedes Handy kann danach wieder einmal abstimmen.</p>
+      bodyHtml: `<p>Die Abstimmung beginnt wieder bei 0 Stimmen. Jedes Handy kann danach wieder einmal abstimmen.</p>
         <p class="muted small">Die Stimmen der bisherigen ${esc(plural(s.ballots.length, 'Teilnehmer', 'Teilnehmer'))} zählen dann nicht mehr.</p>`,
       ok: 'Zurücksetzen',
       danger: true,
@@ -103,7 +103,7 @@ function setupResults() {
     if (!ok) return;
     try {
       await saveConfig(s.config, { round: s.config.round + 1 });
-      toast('Neue Runde gestartet.', 'ok');
+      toast('Stimmen zurückgesetzt.', 'ok');
     } catch (err) { onError(err); }
   });
 
@@ -124,7 +124,6 @@ function renderStatus() {
   $('#openText').textContent = s.config.open ? 'Abstimmung offen' : 'Abstimmung geschlossen';
   $('#openDot').classList.toggle('on', s.config.open);
   $('#toggleOpen').textContent = s.config.open ? 'Abstimmung schließen' : 'Abstimmung öffnen';
-  $('#roundText').textContent = `Runde ${s.config.round}`;
 }
 
 function renderResults() {
@@ -189,7 +188,7 @@ function printResults() {
   const body = `
     <header>
       <h1>${esc(s.config.title)} – Ergebnisse</h1>
-      <p>Runde ${s.config.round} · ${esc(plural(r.ballots, 'Teilnehmer', 'Teilnehmer'))} · ${date}</p>
+      <p>${esc(plural(r.ballots, 'Teilnehmer', 'Teilnehmer'))} · ${date}</p>
     </header>
     ${activeCategories(s.config).map((c) => `
       <section>
@@ -218,7 +217,7 @@ function printResults() {
   frame.tabIndex = -1;
   frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;pointer-events:none;';
   frame.srcdoc = `<!doctype html><html lang="de"><head><meta charset="utf-8">
-    <title>Ergebnisse Runde ${s.config.round}</title><style>${PRINT_CSS}</style></head><body>${body}</body></html>`;
+    <title>${esc(s.config.title)} – Ergebnisse</title><style>${PRINT_CSS}</style></head><body>${body}</body></html>`;
   frame.addEventListener('load', async () => {
     const win = frame.contentWindow;
     await Promise.all([...win.document.images].map((img) => img.decode().catch(() => {})));
@@ -255,7 +254,7 @@ async function exportResults() {
 
     const a = document.createElement('a');
     a.href = URL.createObjectURL(makeZip(files));
-    a.download = `ergebnisse-runde-${s.config.round}.zip`;
+    a.download = `ergebnisse-${new Date().toISOString().slice(0, 10)}.zip`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   } catch (err) {
@@ -468,11 +467,11 @@ async function onCategoryToggle(event) {
   if (s.ballots.length > 0) {
     const ok = await confirmDialog({
       title: `${cat.label} ${turnOn ? 'einschalten' : 'ausschalten'}?`,
-      bodyHtml: `<p>In dieser Runde haben schon ${esc(plural(s.ballots.length, 'Teilnehmer', 'Teilnehmer'))} abgestimmt.
+      bodyHtml: `<p>Es haben schon ${esc(plural(s.ballots.length, 'Teilnehmer', 'Teilnehmer'))} abgestimmt.
         ${turnOn
           ? 'Wer schon abgestimmt hat, hat für diese Kategorie keine Stimmen vergeben.'
           : 'Die Stimmen in dieser Kategorie werden dann nicht mehr angezeigt.'}</p>
-        <p class="muted small">Tipp: Danach mit „Zurücksetzen“ eine neue Runde starten, damit alle gleich abstimmen.</p>`,
+        <p class="muted small">Tipp: Danach mit „Zurücksetzen“ neu starten, damit alle gleich abstimmen.</p>`,
       ok: turnOn ? 'Einschalten' : 'Ausschalten',
     });
     if (!ok) { revert(); return; }
