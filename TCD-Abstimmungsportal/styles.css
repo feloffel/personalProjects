@@ -598,39 +598,38 @@ dialog::backdrop { background: rgb(4 14 20 / .7); backdrop-filter: blur(4px); }
 @keyframes xmas-fade { from { opacity: 0; } to { opacity: 1; } }
 .xmas-scene { position: absolute; inset: 0; width: 100%; height: 100%; }
 .xmas-snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.sky-star { fill: #fdf6e3; animation: sky-twinkle ease-in-out infinite alternate; }
-@keyframes sky-twinkle { from { opacity: .25; } to { opacity: .9; } }
 .xmas-scene .wire { fill: none; stroke: #14301f; stroke-width: 1.6; }
-.xmas-scene .bulb {
-  opacity: 0;
-  animation-name: bulb-on, bulb-flicker; animation-fill-mode: forwards, none;
-  animation-iteration-count: 1, infinite; animation-direction: normal, alternate; animation-timing-function: ease-out, ease-in-out;
-}
-@keyframes bulb-on { to { opacity: 1; } }
-@keyframes bulb-flicker { from { opacity: 1; } to { opacity: .55; } }
-.xmas-scene .star-halo { animation: halo 4s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
-@keyframes halo { from { opacity: .55; transform: scale(.9); } to { opacity: 1; transform: scale(1.05); } }
 
+/* Der Textbereich reicht nur bis über die hellen Hügel (Höhe setzt present.js), Text steht also immer auf dunklem Himmel */
+.xmas-sky { position: absolute; left: 0; right: 0; top: 0; height: 62%; container-type: size; pointer-events: none; }
 .xmas-card {
-  position: absolute; right: 7%; top: 39%; translate: 0 -50%; width: min(44%, 760px);
-  display: grid; justify-items: center; text-align: center; color: #f3e9d2;
+  position: absolute; right: 5cqw; top: 50%; translate: 0 -50%; width: 46cqw;
+  display: grid; justify-items: center; text-align: center; color: #f8efd9;
+  container-type: inline-size;
 }
 .xmas-logo {
-  width: min(24vh, 18vw); aspect-ratio: 1; border-radius: 50%; object-fit: cover; background: #fff;
-  border: .45vh solid #f3e9d2; box-shadow: 0 10px 30px rgb(0 0 0 / .35);
-  margin-bottom: 3vh; opacity: 0; animation: card-in 1.2s .5s ease-out forwards;
+  width: min(34cqh, 52cqi); aspect-ratio: 1; border-radius: 50%; object-fit: cover; background: #fff;
+  border: max(3px, .6cqh) solid #f3e9d2; box-shadow: 0 10px 30px rgb(0 0 0 / .35);
+  margin-bottom: 3.5cqh; opacity: 0; animation: card-in 1.2s .5s ease-out forwards;
 }
 .xmas-kicker {
-  font-size: 1.15em; font-weight: 600; letter-spacing: .32em; text-transform: uppercase; color: #d9cfb8;
-  opacity: 0; animation: card-in 1.2s .9s ease-out forwards;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: min(5.6cqi, 6cqh); font-weight: 400; letter-spacing: normal; color: #ece2c9;
+  text-shadow: 0 1px 4px rgb(5 15 30 / .5);
+  margin: 0; opacity: 0; animation: card-in 1.2s .9s ease-out forwards;
 }
 .xmas-title {
-  font-family: "Snell Roundhand", "Apple Chancery", "Brush Script MT", "Segoe Script", "Lucida Handwriting", cursive;
-  font-weight: 400; font-size: 6em !important; line-height: 1.1; letter-spacing: 0; color: #f8efd9;
-  margin: .1em 0 0; text-shadow: 0 2px 0 rgb(0 0 0 / .25);
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400; font-style: italic; font-size: min(14cqi, 14cqh) !important; line-height: 1.1; letter-spacing: normal; color: #fbf4e4;
+  margin: .15em 0 0; text-shadow: 0 2px 6px rgb(5 15 30 / .55); text-wrap: balance;
   opacity: 0; animation: card-in 1.4s 1.2s ease-out forwards;
 }
-.xmas-flourish { width: 46%; margin-top: -.6vh; overflow: visible; }
+.slide-xmas.portrait .xmas-card { right: auto; left: 50%; translate: -50% -50%; width: 90cqw; }
+.slide-xmas.portrait .xmas-logo { width: min(36cqh, 40cqi); margin-bottom: 3cqh; }
+.slide-xmas.portrait .xmas-kicker { font-size: min(5.4cqi, 6.4cqh); }
+.slide-xmas.portrait .xmas-title { font-size: min(12cqi, 15cqh) !important; }
+.slide-xmas.portrait #xmasMoon { display: none; } /* hochkant stünde der Mond hinter dem Text */
+.xmas-flourish { width: 46%; margin-top: .6cqh; overflow: visible; }
 .xmas-flourish path {
   fill: none; stroke: #e8c77a; stroke-width: 2.4; stroke-linecap: round;
   stroke-dasharray: 1; stroke-dashoffset: 1; animation: flourish 1.8s 2s ease-in-out forwards;

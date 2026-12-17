@@ -206,10 +206,14 @@ function christmasScene() {
   const f = (n) => n.toFixed(1);
 
   // Himmel: kleine Sterne
+  const twinkle = [];
   const stars = Array.from({ length: 46 }, () => {
     const x = r(30, 1570), y = r(20, 470), s = r(0.8, 2.1);
-    return `<circle class="sky-star" cx="${f(x)}" cy="${f(y)}" r="${f(s)}" style="animation-delay:-${f(r(0, 6))}s;animation-duration:${f(r(3, 7))}s"/>`;
-  }).join('');
+    if (s > 1.4 && Math.abs(x - 470) > 260) twinkle.push({ x, y, r: s + 0.6, speed: r(0.6, 1.4), phase: r(0, 6.3) });
+    return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(s)}" fill="#fdf6e3" opacity="${f(r(0.35, 0.8))}"/>`;
+  }).join('') + Array.from({ length: 40 }, () => // Himmel oberhalb des Bildes, nur auf hohen Bildschirmen sichtbar
+    `<circle cx="${f(r(0, 1600))}" cy="${f(r(-1400, 0))}" r="${f(r(0.8, 2))}" fill="#fdf6e3" opacity="${f(r(0.3, 0.7))}"/>`).join('');
+  const bulbList = [];
 
   // kleine Tannen auf dem hinteren Hügel
   const pine = (x, y, h, color) => {
@@ -263,8 +267,8 @@ function christmasScene() {
         const bx = (1 - t) ** 2 * x0 + 2 * (1 - t) * t * qx + t * t * x1;
         const by = (1 - t) ** 2 * y0 + 2 * (1 - t) * t * qy + t * t * y1;
         const c = ['#ffd98a', '#ff9a6b', '#fff3d6', '#ffbf5e'][(b + i) % 4];
-        lights += `<g class="bulb" style="--c:${c};animation-delay:${f(0.6 + i * 0.25 + b * 0.07)}s, ${f(r(0, 3))}s;animation-duration:.6s, ${f(r(1.6, 3.2))}s">
-          <circle cx="${f(bx)}" cy="${f(by + 7)}" r="13" fill="${c}" opacity=".22"/><circle cx="${f(bx)}" cy="${f(by + 7)}" r="5.2" fill="${c}"/></g>`;
+        lights += `<circle cx="${f(bx)}" cy="${f(by + 7)}" r="5.2" fill="#3a3324"/>`; // Fassung, bevor es leuchtet
+        bulbList.push({ x: bx, y: by + 7, c, on: 0.6 + i * 0.25 + b * 0.07, speed: r(1.8, 3.4), phase: r(0, 6.3) });
       }
     }
     // ein paar Kugeln
@@ -290,107 +294,196 @@ function christmasScene() {
     <rect x="${x}" y="${y + h * 0.32}" width="${w}" height="8" fill="${ribbon}"/>
     <path d="M${x + w / 2} ${y} q-18 -20 -22 -6 q-2 9 22 6 q18 -20 22 -6 q2 9 -22 6" fill="none" stroke="${ribbon}" stroke-width="4" stroke-linecap="round"/>`;
 
-  return `
-    <svg class="xmas-scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  const svg = `
+    <svg class="xmas-scene" id="xmasScene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <defs>
         <linearGradient id="xSky" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="#0a1a2e"/><stop offset=".6" stop-color="#16304d"/><stop offset="1" stop-color="#25496b"/>
         </linearGradient>
         <radialGradient id="xStarHalo"><stop offset="0" stop-color="#ffe7a3" stop-opacity=".45"/><stop offset=".45" stop-color="#ffe7a3" stop-opacity=".12"/><stop offset="1" stop-color="#ffe7a3" stop-opacity="0"/></radialGradient>
         <radialGradient id="xMoonHalo"><stop offset="0" stop-color="#fff6dc" stop-opacity=".22"/><stop offset="1" stop-color="#fff6dc" stop-opacity="0"/></radialGradient>
-        <filter id="xGrain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .05 0"/></filter>
       </defs>
-      <rect width="1600" height="900" fill="url(#xSky)"/>
+      <rect x="-400" y="-1500" width="2400" height="1500" fill="#0a1a2e"/>
+      <rect x="-400" width="2400" height="900" fill="url(#xSky)"/>
       ${stars}
-      <circle cx="285" cy="118" r="120" fill="url(#xMoonHalo)"/>
-      <path d="M310 72 a50 50 0 1 0 22 86 a42 42 0 1 1 -22 -86z" fill="#f6ecd2"/>
-      <path d="M0 700 C 220 640 420 690 640 664 S 1060 610 1280 640 S 1520 630 1600 620 L1600 900 L0 900 Z" fill="#9fb6c9"/>
+      <g id="xmasMoon"><circle cx="285" cy="118" r="120" fill="url(#xMoonHalo)"/>
+      <path d="M310 72 a50 50 0 1 0 22 86 a42 42 0 1 1 -22 -86z" fill="#f6ecd2"/></g>
+      <path id="xmasHorizon" d="M0 700 C 220 640 420 690 640 664 S 1060 610 1280 640 S 1520 630 1600 620 H2000 V900 H-400 V700 Z" fill="#9fb6c9"/>
       ${farPines}
-      <path d="M0 770 C 260 724 520 780 760 752 S 1180 716 1420 738 S 1560 744 1600 736 L1600 900 L0 900 Z" fill="#cfdde8"/>
+      <path d="M0 770 C 260 724 520 780 760 752 S 1180 716 1420 738 S 1560 744 1600 736 H2000 V900 H-400 V770 Z" fill="#cfdde8"/>
       ${midPines}
-      <path d="M0 818 C 300 780 560 806 820 800 S 1300 776 1600 800 L1600 900 L0 900 Z" fill="#eef4f8"/>
+      <path d="M0 818 C 300 780 560 806 820 800 S 1300 776 1600 800 H2000 V900 H-400 V818 Z" fill="#eef4f8"/>
       <ellipse cx="${cx}" cy="${baseY + 46}" rx="250" ry="20" fill="#dfe8ef"/>
       <rect x="${cx - 20}" y="${baseY - 40}" width="40" height="84" rx="4" fill="#5b3a26"/>
       <g class="tree">${tree}${snowCaps}${baubles}${lights}</g>
-      <circle class="star-halo" cx="${cx}" cy="${top - 14}" r="70" fill="url(#xStarHalo)"/>
+      <circle cx="${cx}" cy="${top - 14}" r="70" fill="url(#xStarHalo)"/>
       <polygon class="xmas-star" points="${starPts}" fill="#f4c34f" stroke="#d99b2b" stroke-width="2" stroke-linejoin="round"/>
       ${gift(cx - 196, baseY + 10, 70, 52, '#b8323b', '#f1e3c2')}
       ${gift(cx + 118, baseY + 18, 58, 44, '#2c5d8f', '#f4c34f')}
       ${gift(cx + 186, baseY + 34, 40, 30, '#d9a441', '#b8323b')}
-      <rect width="1600" height="900" filter="url(#xGrain)" opacity=".6"/>
     </svg>`;
+  return { svg, bulbs: bulbList, twinkle, star: { x: cx, y: top - 14 } };
 }
 
 function renderChristmas() {
   return `
     <div class="slide slide-xmas">
-      ${christmasScene()}
+      ${(p.xmas = christmasScene()).svg}
       <canvas class="xmas-snow" id="xmasSnow" aria-hidden="true"></canvas>
-      <div class="xmas-card">
-        <img class="xmas-logo" src="assets/tcd-logo.jpg" alt="Logo Tauchclub Delphin e.V. Karlsruhe">
-        <p class="xmas-kicker">Der TCD wünscht allen</p>
-        <h1 class="xmas-title">Frohe Weihnachten</h1>
-        <svg class="xmas-flourish" viewBox="0 0 320 40" aria-hidden="true">
-          <path pathLength="1" d="M6 24 C 60 6, 110 36, 160 20 S 250 4, 290 22 c 10 5 18 2 22 -6"/>
-        </svg>
+      <div class="xmas-sky" id="xmasSky">
+        <div class="xmas-card">
+          <img class="xmas-logo" src="assets/tcd-logo.jpg" alt="Logo Tauchclub Delphin e.V. Karlsruhe">
+          <p class="xmas-kicker">Der TCD wünscht allen</p>
+          <h1 class="xmas-title">Frohe Weihnachten</h1>
+          <svg class="xmas-flourish" viewBox="0 0 320 40" aria-hidden="true">
+            <path pathLength="1" d="M6 24 C 60 6, 110 36, 160 20 S 250 4, 290 22 c 10 5 18 2 22 -6"/>
+          </svg>
+        </div>
       </div>
     </div>`;
 }
 
-/** Schnee: weiche Flocken in drei Tiefen, die leicht im Wind treiben. */
+/** Alles, was sich bewegt (Schnee, Lichterkette, funkelnde Sterne), läuft auf einer einzigen Canvas.
+    Die Landschaft darunter ist ein ruhiges Bild und muss nie neu gezeichnet werden. */
 function startSnow() {
   stopSnow();
   const canvas = $('#xmasSnow');
-  if (!canvas) return;
+  const scene = p.xmas;
+  if (!canvas || !scene) return;
   const ctx = canvas.getContext('2d');
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  let W = 0, H = 0;
+  const sky = $('#xmasSky'), card = $('.xmas-card'), slide = $('.slide-xmas');
+  let W = 0, H = 0, k = 1, ox = 0, oy = 0, hole = null;
+  const measureCard = () => { // Bereich hinter dem Text, in dem kein Schnee fällt
+    if (!card) return;
+    const c = canvas.getBoundingClientRect(), r = card.getBoundingClientRect();
+    hole = { x: r.left - c.left + r.width / 2, y: r.top - c.top + r.height / 2, rx: r.width * 0.6, ry: r.height * 0.62 };
+  };
   const resize = () => {
     W = canvas.clientWidth; H = canvas.clientHeight;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Quer: Bild füllt alles (wie „cover“). Hoch: Baum in die Mitte, Landschaft unten, darüber Himmel für den Text.
+    // Die Landschaft reicht seitlich von -400 bis 2000, damit auch ungewöhnliche Formate gefüllt sind.
+    const portrait = W / H < 1.25;
+    if (!portrait) {
+      // füllen, aber: Stern oben sichtbar (H/670) und Baum passt in die linke Hälfte (W/1234)
+      k = Math.min(Math.max(W / 1600, H / 900), H / 670, W / 1234);
+      ox = Math.max((W - 1600 * k) / 2, 0.02 * W - 180 * k); // Baum nie links angeschnitten
+    } else {
+      k = Math.min(W / 1000, (H * 0.62) / 900); // unten Landschaft, oben Platz für den Text
+      ox = Math.min(400 * k, Math.max(W - 2000 * k, W / 2 - 470 * k));
+    }
+    oy = H - 900 * k;
+    const svg = $('#xmasScene');
+    if (svg) {
+      svg.setAttribute('viewBox', `${(-ox / k).toFixed(2)} ${(-oy / k).toFixed(2)} ${(W / k).toFixed(2)} ${(H / k).toFixed(2)}`);
+      svg.setAttribute('preserveAspectRatio', 'none');
+    }
+    // Der Text bleibt im dunklen Himmel: quer oberhalb der hellen Hügel, hoch oberhalb der Baumspitze
+    slide?.classList.toggle('portrait', portrait);
+    const top = (portrait ? $('.xmas-star') : $('#xmasHorizon'))?.getBoundingClientRect().top - canvas.getBoundingClientRect().top;
+    if (sky && Number.isFinite(top)) sky.style.height = `${Math.max(120, top - (portrait ? 0.03 : 0.02) * H)}px`;
+    measureCard();
   };
   resize();
-  const layers = [
-    { count: 90, r: [0.7, 1.4], speed: [12, 22], alpha: 0.45 },
-    { count: 60, r: [1.5, 2.4], speed: [24, 40], alpha: 0.7 },
-    { count: 26, r: [2.6, 3.8], speed: [44, 66], alpha: 0.9 },
-  ];
+  const ro = new ResizeObserver(resize);
+  ro.observe(canvas);
+  if (card) ro.observe(card);
+
+  // Leuchtpunkt pro Farbe einmal vorzeichnen, danach nur noch kopieren
+  const sprites = {};
+  const sprite = (color) => sprites[color] ||= (() => {
+    const s = document.createElement('canvas');
+    s.width = s.height = 64;
+    const g = s.getContext('2d');
+    const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grd.addColorStop(0, color); grd.addColorStop(0.18, color);
+    grd.addColorStop(0.3, color + '55'); grd.addColorStop(1, color + '00');
+    g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
+    return s;
+  })();
+
   const rand = (a, b) => a + Math.random() * (b - a);
-  const flakes = layers.flatMap((L) => Array.from({ length: L.count }, () => ({
-    x: Math.random(), y: Math.random(), r: rand(...L.r), v: rand(...L.speed), a: L.alpha * rand(0.7, 1),
-    phase: Math.random() * Math.PI * 2, sway: rand(8, 26),
-  })));
+  const layers = [
+    { count: 80, r: [0.7, 1.4], speed: [12, 22], alpha: 0.4 },
+    { count: 50, r: [1.5, 2.4], speed: [24, 40], alpha: 0.65 },
+    { count: 22, r: [2.6, 3.8], speed: [44, 66], alpha: 0.85 },
+  ].map((L) => ({ ...L, flakes: Array.from({ length: L.count }, () => ({
+    x: Math.random(), y: Math.random(), r: rand(...L.r), v: rand(...L.speed), phase: rand(0, 6.3), sway: rand(8, 26),
+  })) }));
+
+  const fade = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  fade.addColorStop(0, 'rgba(0,0,0,.9)'); fade.addColorStop(0.7, 'rgba(0,0,0,.75)'); fade.addColorStop(1, 'rgba(0,0,0,0)');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let last = performance.now(), t = 0;
+  let last = performance.now(), t = reduced ? 99 : 0;
   const frame = (now) => {
     const dt = Math.min(0.05, (now - last) / 1000);
-    last = now; t += dt;
-    if (canvas.clientWidth !== W || canvas.clientHeight !== H) resize();
+    last = now;
+    if (!reduced) t += dt;
     ctx.clearRect(0, 0, W, H);
+
+    // Sterne am Himmel funkeln leise
+    ctx.fillStyle = '#fffaf0';
+    for (const s of scene.twinkle) {
+      ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * s.speed + s.phase);
+      ctx.beginPath(); ctx.arc(ox + s.x * k, oy + s.y * k, s.r * k, 0, 6.283); ctx.fill();
+    }
+    // Schein um den Stern auf der Spitze
+    const sr = 90 * k * (0.9 + 0.1 * Math.sin(t * 1.4));
+    ctx.globalAlpha = 0.35 + 0.15 * Math.sin(t * 1.4);
+    ctx.drawImage(sprite('#ffe7a3'), ox + scene.star.x * k - sr, oy + scene.star.y * k - sr, sr * 2, sr * 2);
+    // Lichterkette: gehen nacheinander an, flackern dann sanft
+    for (const b of scene.bulbs) {
+      const on = Math.min(1, Math.max(0, (t - b.on) / 0.5));
+      if (!on) continue;
+      ctx.globalAlpha = on * (0.78 + 0.22 * Math.sin(t * b.speed + b.phase));
+      const s = 30 * k;
+      ctx.drawImage(sprite(b.c), ox + b.x * k - s, oy + b.y * k - s, s * 2, s * 2);
+    }
+    // Schnee in drei Tiefen, je Ebene ein einziger Zeichenvorgang
     const wind = Math.sin(t * 0.15) * 10;
-    for (const fl of flakes) {
-      if (!reduced) {
-        fl.y += (fl.v * dt) / H;
-        fl.x += (wind * dt * (fl.r / 2)) / W;
-        if (fl.y > 1.02) { fl.y = -0.02; fl.x = Math.random(); }
-        if (fl.x > 1.02) fl.x = -0.02; else if (fl.x < -0.02) fl.x = 1.02;
-      }
-      const x = fl.x * W + Math.sin(t * 0.8 + fl.phase) * fl.sway;
-      ctx.globalAlpha = fl.a;
-      ctx.fillStyle = '#fff';
+    ctx.fillStyle = '#fff';
+    for (const L of layers) {
+      ctx.globalAlpha = L.alpha;
       ctx.beginPath();
-      ctx.arc(x, fl.y * H, fl.r, 0, Math.PI * 2);
+      for (const fl of L.flakes) {
+        if (!reduced) {
+          fl.y += (fl.v * dt) / H;
+          fl.x += (wind * dt * (fl.r / 2)) / W;
+          if (fl.y > 1.02) { fl.y = -0.02; fl.x = Math.random(); }
+          if (fl.x > 1.02) fl.x = -0.02; else if (fl.x < -0.02) fl.x = 1.02;
+        }
+        const x = fl.x * W + Math.sin(t * 0.8 + fl.phase) * fl.sway, y = fl.y * H;
+        ctx.moveTo(x + fl.r, y);
+        ctx.arc(x, y, fl.r, 0, 6.283);
+      }
       ctx.fill();
     }
+    // hinter dem Text weich ausblenden, damit keine Flocken durch die Schrift rieseln
+    if (hole) {
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.save();
+      ctx.translate(hole.x, hole.y);
+      ctx.scale(hole.rx, hole.ry);
+      ctx.fillStyle = fade;
+      ctx.fillRect(-1, -1, 2, 2);
+      ctx.restore();
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    ctx.globalAlpha = 1;
     if (!reduced) p.snow = requestAnimationFrame(frame);
   };
   p.snow = requestAnimationFrame(frame);
+  p.snowObserver = ro;
 }
 
 function stopSnow() {
   cancelAnimationFrame(p.snow);
   p.snow = null;
+  p.snowObserver?.disconnect();
+  p.snowObserver = null;
 }
 
 /* ---------- Abschluss-Collage ----------
