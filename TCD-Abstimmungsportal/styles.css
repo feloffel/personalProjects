@@ -608,26 +608,26 @@ dialog::backdrop { background: rgb(4 14 20 / .7); backdrop-filter: blur(4px); }
   container-type: inline-size;
 }
 .xmas-logo {
-  width: min(34cqh, 52cqi); aspect-ratio: 1; border-radius: 50%; object-fit: cover; background: #fff;
-  border: max(3px, .6cqh) solid #f3e9d2; box-shadow: 0 10px 30px rgb(0 0 0 / .35);
-  margin-bottom: 3.5cqh; opacity: 0; animation: card-in 1.2s .5s ease-out forwards;
+  width: min(20cqh, 30cqi); aspect-ratio: 1; border-radius: 50%; object-fit: cover; background: #fff;
+  border: max(2px, .45cqh) solid #f3e9d2; box-shadow: 0 8px 24px rgb(0 0 0 / .35);
+  margin-bottom: 2.5cqh; opacity: 0; animation: card-in 1.2s .5s ease-out forwards;
 }
 .xmas-kicker {
   font-family: Georgia, "Times New Roman", serif;
-  font-size: min(5.6cqi, 6cqh); font-weight: 400; letter-spacing: normal; color: #ece2c9;
+  font-size: max(13px, min(4cqi, 4.2cqh)); font-weight: 400; letter-spacing: normal; color: #ece2c9;
   text-shadow: 0 1px 4px rgb(5 15 30 / .5);
   margin: 0; opacity: 0; animation: card-in 1.2s .9s ease-out forwards;
 }
 .xmas-title {
   font-family: Georgia, "Times New Roman", serif;
-  font-weight: 400; font-style: italic; font-size: min(14cqi, 14cqh) !important; line-height: 1.1; letter-spacing: normal; color: #fbf4e4;
+  font-weight: 400; font-style: italic; font-size: min(17cqi, 18cqh) !important; line-height: 1.05; letter-spacing: normal; color: #fbf4e4;
   margin: .15em 0 0; text-shadow: 0 2px 6px rgb(5 15 30 / .55); text-wrap: balance;
   opacity: 0; animation: card-in 1.4s 1.2s ease-out forwards;
 }
 .slide-xmas.portrait .xmas-card { right: auto; left: 50%; translate: -50% -50%; width: 90cqw; }
-.slide-xmas.portrait .xmas-logo { width: min(36cqh, 40cqi); margin-bottom: 3cqh; }
-.slide-xmas.portrait .xmas-kicker { font-size: min(5.4cqi, 6.4cqh); }
-.slide-xmas.portrait .xmas-title { font-size: min(12cqi, 15cqh) !important; }
+.slide-xmas.portrait .xmas-logo { width: min(24cqh, 26cqi); margin-bottom: 2.5cqh; }
+.slide-xmas.portrait .xmas-kicker { font-size: max(13px, min(4.4cqi, 5cqh)); }
+.slide-xmas.portrait .xmas-title { font-size: min(15cqi, 19cqh) !important; }
 .slide-xmas.portrait #xmasMoon { display: none; } /* hochkant stünde der Mond hinter dem Text */
 .xmas-flourish { width: 46%; margin-top: .6cqh; overflow: visible; }
 .xmas-flourish path {
