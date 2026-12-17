@@ -40,7 +40,7 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if isAdmin()
         // picksSuess/picksSalz: alte Felder aus einer früheren Version, werden ignoriert
-        && request.resource.data.keys().hasOnly(['title', 'round', 'open', 'pointsSuess', 'pointsSalz', 'enabledSuess', 'enabledSalz', 'finale', 'picksSuess', 'picksSalz'])
+        && request.resource.data.keys().hasOnly(['title', 'round', 'open', 'pointsSuess', 'pointsSalz', 'enabledSuess', 'enabledSalz', 'finale', 'christmas', 'picksSuess', 'picksSalz'])
         && request.resource.data.title is string && request.resource.data.title.size() <= 80
         && request.resource.data.round is int && request.resource.data.round >= 1
         && request.resource.data.open is bool
@@ -50,6 +50,7 @@ service cloud.firestore {
         && request.resource.data.get('enabledSuess', true) is bool
         && request.resource.data.get('enabledSalz', true) is bool
         && request.resource.data.get('finale', 'collage') in ['collage', 'grid', 'off']
+        && request.resource.data.get('christmas', true) is bool
         && (request.resource.data.get('enabledSuess', true) || request.resource.data.get('enabledSalz', true));
       allow delete: if false;
     }

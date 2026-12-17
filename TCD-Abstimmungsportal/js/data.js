@@ -40,6 +40,7 @@ export const DEFAULT_CONFIG = {
   enabledSuess: true,
   enabledSalz: true,
   finale: 'collage', // letzte Folie der Präsentation: 'collage' | 'grid' | 'off'
+  christmas: true, // Weihnachtsfolie nach „Danke fürs Mitmachen“
 };
 export const FINALES = ['collage', 'grid', 'off'];
 
@@ -57,6 +58,7 @@ export function saveConfig(current, patch) {
     enabledSuess: next.enabledSuess !== false,
     enabledSalz: next.enabledSalz !== false,
     finale: FINALES.includes(next.finale) ? next.finale : 'collage',
+    christmas: next.christmas !== false,
   });
 }
 export const ballotId = (round, uid) => `${round}_${uid}`;
@@ -80,6 +82,7 @@ export function watchConfig(cb, onError) {
       enabledSuess: data.enabledSuess !== false,
       enabledSalz: data.enabledSalz !== false,
       finale: FINALES.includes(data.finale) ? data.finale : 'collage',
+      christmas: data.christmas !== false,
     });
   }, onError);
 }

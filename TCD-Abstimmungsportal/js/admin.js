@@ -492,10 +492,24 @@ function renderFinaleChoice() {
   if (!s.config) return;
   const input = $(`#finaleChoice input[value="${s.config.finale}"]`);
   if (input) input.checked = true;
+  const xmas = s.config.christmas !== false;
+  $('#christmasToggle').checked = xmas;
+  $('#christmasToggle').setAttribute('aria-checked', String(xmas));
+  $('#christmasState').textContent = xmas ? 'eingeschaltet' : 'ausgeschaltet';
 }
 
 function setupSettings() {
   $('#categoryToggles').addEventListener('change', onCategoryToggle);
+  $('#christmasToggle').addEventListener('change', async (e) => {
+    const turnOn = e.target.checked;
+    try {
+      await saveConfig(s.config, { christmas: turnOn });
+      toast(`Weihnachtsfolie ${turnOn ? 'eingeschaltet' : 'ausgeschaltet'}.`, 'ok');
+    } catch (err) {
+      renderFinaleChoice();
+      onError(err);
+    }
+  });
   $('#finaleChoice').addEventListener('change', async (e) => {
     const finale = e.target.value;
     try {

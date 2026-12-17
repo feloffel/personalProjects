@@ -58,6 +58,7 @@ function slides() {
     if (groups.length) list.push({ type: 'summary', cat: c, groups: [...groups].reverse() });
   }
   list.push({ type: 'end' });
+  if (p.config.christmas) list.push({ type: 'xmas' });
   if (p.config.finale === 'collage') list.push({ type: 'collage' });
   if (p.config.finale === 'grid') list.push({ type: 'grid' });
   return list;
@@ -179,6 +180,66 @@ function startSlideshow() {
   stopSlideshow();
   p.show.index = -1;
   nextShowPhoto();
+}
+
+/* ---------- Weihnachtsfolie ---------- */
+
+function renderChristmas() {
+  const rand = (a, b) => a + Math.random() * (b - a);
+
+  // Schneeflocken: fallen endlos, jede mit eigener Größe, Geschwindigkeit und Schaukeln
+  const flakes = Array.from({ length: 70 }, () => {
+    const size = rand(0.5, 1.6);
+    const fall = rand(9, 20);
+    return `<span class="flake" style="left:${rand(0, 100).toFixed(1)}%;font-size:${size.toFixed(2)}em;opacity:${rand(0.35, 0.95).toFixed(2)};
+      animation-duration:${fall.toFixed(1)}s;animation-delay:-${rand(0, fall).toFixed(1)}s"><span style="animation-duration:${rand(2.5, 5).toFixed(1)}s">❄</span></span>`;
+  }).join('');
+
+  // Stern: 5 Zacken
+  const star = Array.from({ length: 10 }, (_, k) => {
+    const a = (-90 + k * 36) * (Math.PI / 180);
+    const r = k % 2 ? 7.5 : 17;
+    return `${(120 + r * Math.cos(a)).toFixed(1)},${(22 + r * Math.sin(a)).toFixed(1)}`;
+  }).join(' ');
+
+  // Lichter: [x, y, Farbe]
+  const lights = [
+    [96, 84, '#ff5a5a'], [140, 76, '#ffd166'], [118, 100, '#7fe3f4'],
+    [82, 132, '#ffd166'], [150, 126, '#ff5a5a'], [112, 142, '#ffffff'], [168, 146, '#7fe3f4'], [70, 148, '#7fe3f4'],
+    [60, 196, '#ff5a5a'], [100, 186, '#7fe3f4'], [140, 192, '#ffd166'], [182, 196, '#ffffff'], [122, 172, '#ff5a5a'],
+    [44, 244, '#ffd166'], [84, 236, '#ffffff'], [126, 246, '#7fe3f4'], [166, 236, '#ff5a5a'], [200, 244, '#ffd166'], [148, 214, '#ffffff'],
+  ].map(([x, y, c], i) => `<circle class="light" cx="${x}" cy="${y}" r="5.2" fill="${c}"
+      style="--c:${c};animation-delay:${(2.2 + i * 0.09).toFixed(2)}s, ${(3 + rand(0, 2)).toFixed(2)}s;animation-duration:.5s, ${rand(1.2, 2.4).toFixed(2)}s"/>`).join('');
+
+  return `
+    <div class="slide slide-xmas">
+      <div class="snow" aria-hidden="true">${flakes}</div>
+      <svg class="xmas-tree" viewBox="0 0 240 300" role="img" aria-label="Geschmückter Weihnachtsbaum">
+        <defs>
+          <linearGradient id="treeGreen" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#3fbf73"/><stop offset="1" stop-color="#17663c"/>
+          </linearGradient>
+          <radialGradient id="starGlow"><stop offset="0" stop-color="#fff6c2" stop-opacity=".9"/><stop offset="1" stop-color="#ffd166" stop-opacity="0"/></radialGradient>
+        </defs>
+        <ellipse class="ground" cx="120" cy="286" rx="108" ry="12"/>
+        <rect class="trunk" x="108" y="250" width="24" height="36" rx="3"/>
+        <path class="tier" style="animation-delay:.2s" d="M120 140 L222 252 Q171 268 120 257 Q69 268 18 252 Z"/>
+        <path class="tier" style="animation-delay:.55s" d="M120 96 L202 202 Q161 216 120 206 Q79 216 38 202 Z"/>
+        <path class="tier" style="animation-delay:.9s" d="M120 56 L182 152 Q151 164 120 156 Q89 164 58 152 Z"/>
+        <path class="tier" style="animation-delay:1.25s" d="M120 26 L162 104 Q141 114 120 108 Q99 114 78 104 Z"/>
+        <path class="garland" style="animation-delay:1.7s" pathLength="1" d="M40 232 Q120 262 206 222"/>
+        <path class="garland" style="animation-delay:1.95s" pathLength="1" d="M58 182 Q120 206 184 174"/>
+        <path class="garland" style="animation-delay:2.2s" pathLength="1" d="M78 134 Q120 152 164 128"/>
+        ${lights}
+        <circle class="star-glow" cx="120" cy="22" r="34" fill="url(#starGlow)"/>
+        <polygon class="star" points="${star}"/>
+      </svg>
+      <div class="xmas-text">
+        <img class="xmas-logo" src="assets/tcd-logo.jpg" alt="Logo Tauchclub Delphin e.V. Karlsruhe">
+        <p class="xmas-kicker">TCD wünscht allen</p>
+        <h1 class="xmas-title">Frohe Weihnachten!</h1>
+      </div>
+    </div>`;
 }
 
 /* ---------- Abschluss-Collage ----------
@@ -399,13 +460,15 @@ function renderSlide(slide) {
                     <img src="${w.thumb}" data-full="${w.id}" alt="${esc(w.label)}">
                     <span class="end-medal" aria-hidden="true">${MEDALS[1]}</span>
                   </div>
-                  <figcaption><span class="end-place">1. Platz</span> · ${c.icon} ${esc(c.label)}<br><strong>${esc(p.authors[w.id] || w.label)}</strong></figcaption>
+                  <figcaption>${c.icon} ${esc(c.label)}<br><strong>${esc(p.authors[w.id] || w.label)}</strong></figcaption>
                 </figure>`).join('');
             }).join('')}
           </div>
         </div>`;
     case 'collage':
       return '<div class="slide slide-collage" id="collage"></div>';
+    case 'xmas':
+      return renderChristmas();
     case 'grid': {
       const list = activeCategories(p.config).flatMap((c) => p.photos[c.key]);
       // Reihenfolge des Erscheinens zufällig, Platz im Raster bleibt geordnet
