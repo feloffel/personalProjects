@@ -21,10 +21,27 @@ let state;
 /** Eingeschaltete Kategorien (siehe Admin → Einstellungen → Kategorien). */
 const cats = () => activeCategories(state.config);
 
+/** Zufallszahl aus Text (FNV-1a), immer gleich für denselben Text. */
+function hash(text) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  return h >>> 0;
+}
+
+/**
+ * Bilder einer Kategorie in der Reihenfolge dieses Handys. Jedes Gerät bekommt eine eigene,
+ * zufällige Reihenfolge (bleibt beim Neuladen gleich), damit kein Bild durch seinen Platz
+ * in der Liste bevorzugt wird. Die Bildnummern bleiben dabei unverändert.
+ */
+const ordered = (catKey) => [...state.photos[catKey]]
+  .sort((a, b) => hash(`${state.orderSeed}:${a.id}`) - hash(`${state.orderSeed}:${b.id}`));
+
 export function startVote(user, { kiosk }) {
   state = {
     uid: user.uid,
     kiosk,
+    // Mehrfach-Modus: jede Person bekommt eine neue Reihenfolge (siehe onSubmitted)
+    orderSeed: kiosk ? randomId(12) : user.uid,
     config: undefined,
     photos: undefined,
     myBallot: undefined, // undefined = unbekannt, null = noch nicht abgestimmt
@@ -159,7 +176,7 @@ function renderMiniPicks(ballot) {
 /* ---------- Stimmzettel aufbauen ---------- */
 
 function buildBallotIfNeeded() {
-  const signature = state.photos.all.map((p) => `${p.id}:${p.category}:${p.order}:${p.title}:${p.thumb?.length}`).join('|')
+  const signature = state.orderSeed + state.photos.all.map((p) => `${p.id}:${p.category}:${p.order}:${p.title}:${p.thumb?.length}`).join('|')
     + JSON.stringify(CATEGORIES.map((c) => [state.config[c.pointsField], state.config[c.enabledField]]));
   if (signature === state.builtFor) { refreshSelectionUi(); return; }
   state.builtFor = signature;
@@ -184,7 +201,7 @@ function buildBallotIfNeeded() {
 
   $('#votePanels').innerHTML = cats().map((c) => {
     const max = maxPerPhoto(c.key);
-    const cards = state.photos[c.key].map((p) => `
+    const cards = ordered(c.key).map((p) => `
       <div class="pick-card" data-card="${p.id}">
         <label class="pick">
           <input type="checkbox" name="${c.key}" value="${p.id}">
@@ -434,6 +451,8 @@ function onSubmitted(ballot, wasAlready = false) {
   window.scrollTo({ top: 0 });
 
   if (state.kiosk) {
+    state.orderSeed = randomId(12); // nächste Person: neue Reihenfolge
+    buildBallotIfNeeded();
     startKioskPause();
     return;
   }
@@ -509,7 +528,7 @@ async function openLightbox(id) {
 }
 
 function stepLightbox(delta) {
-  const list = state.photos[lightboxPhoto.category];
+  const list = ordered(lightboxPhoto.category);
   const idx = list.findIndex((p) => p.id === lightboxPhoto.id);
   lightboxPhoto = list[(idx + delta + list.length) % list.length];
   showLightboxPhoto();
