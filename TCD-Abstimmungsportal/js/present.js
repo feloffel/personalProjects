@@ -58,7 +58,8 @@ function slides() {
     if (groups.length) list.push({ type: 'summary', cat: c, groups: [...groups].reverse() });
   }
   list.push({ type: 'end' });
-  list.push({ type: 'gallery' });
+  if (p.config.finale === 'collage') list.push({ type: 'collage' });
+  if (p.config.finale === 'grid') list.push({ type: 'grid' });
   return list;
 }
 
@@ -89,6 +90,7 @@ function render() {
   const stage = $('#presentStage');
   stage.dataset.type = slide.type;
   stopSlideshow();
+  stopCollage();
   stage.innerHTML = renderSlide(slide);
   stage.firstElementChild?.classList.add('enter');
 
@@ -102,8 +104,14 @@ function render() {
     startSlideshow();
     return;
   }
-
-  layoutGallery();
+  if (slide.type === 'collage') {
+    startCollage();
+    return;
+  }
+  if (slide.type === 'grid') {
+    layoutGrid();
+    return;
+  }
 
   // Seitenverhältnis merken, damit das Bild beim Nachladen nicht die Größe ändert
   const setAspect = (img) => { if (img.naturalWidth) img.style.setProperty('--ar', img.naturalWidth / img.naturalHeight); };
@@ -171,6 +179,107 @@ function startSlideshow() {
   stopSlideshow();
   p.show.index = -1;
   nextShowPhoto();
+}
+
+/* ---------- Abschluss-Collage ----------
+   Alle Bilder fliegen nacheinander herein und landen schräg übereinander. Danach beginnt die
+   nächste Runde mit neuer, zufälliger Reihenfolge und neuen Plätzen – endlos. Die untersten
+   (längst verdeckten) Bilder werden dabei leise entfernt, damit es flüssig bleibt. */
+
+function startCollage() {
+  stopCollage();
+  const box = $('#collage');
+  const list = activeCategories(p.config).flatMap((c) => p.photos[c.key]);
+  if (!box || !list.length) return;
+  const n = list.length;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const stepMs = Math.max(400, Math.min(900, 20000 / n));
+  const keep = n + 12; // so viele Bilder bleiben gleichzeitig liegen
+  const state = { queue: [], z: 0 };
+  p.collage = state;
+
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const shuffle = (arr) => arr.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(([, v]) => v);
+
+  // Größe und Raster: zusammen bedecken die Bilder etwa die doppelte Bildschirmfläche
+  const W = box.clientWidth || window.innerWidth;
+  const H = box.clientHeight || window.innerHeight;
+  const w = Math.min(0.36, Math.max(0.12, Math.sqrt((2 * W * H * 1.5) / n) / W)); // Anteil der Breite
+  const h = (w * W) / 1.5 / H; // Anteil der Höhe
+  const cols = Math.max(1, Math.round(Math.sqrt((n * h) / w)));
+  const rows = Math.max(1, Math.ceil(n / cols));
+
+  // Eine Runde: jedes Bild genau einmal, an einem eigenen Rasterplatz mit Zufallsversatz
+  const refill = () => {
+    const cells = shuffle(Array.from({ length: cols * rows }, (_, i) => i));
+    state.queue = shuffle(list).map((ph, i) => ({ ph, cell: cells[i] }));
+  };
+
+  const addTile = ({ ph, cell }, animate) => {
+    const cx = clamp(((cell % cols) + 0.5 + rand(-0.45, 0.45)) / cols, w / 2 - 0.04, 1 - w / 2 + 0.04);
+    const cy = clamp((Math.floor(cell / cols) + 0.5 + rand(-0.45, 0.45)) / rows, h / 2 - 0.05, 1 - h / 2 + 0.05);
+    const rot = rand(-22, 22);
+    const angle = rand(0, Math.PI * 2); // Richtung, aus der das Bild hereinfliegt
+    const tile = document.createElement('div');
+    tile.className = 'collage-tile' + (animate ? '' : ' still');
+    tile.style.cssText = [
+      `left:${(cx * 100).toFixed(2)}%`, `top:${(cy * 100).toFixed(2)}%`, `width:${(w * 100).toFixed(2)}%`,
+      `--r:${rot.toFixed(1)}deg`, `--r0:${(rot + rand(-200, 200)).toFixed(1)}deg`,
+      `--fx:${Math.round(Math.cos(angle) * W * 1.1)}px`, `--fy:${Math.round(Math.sin(angle) * H * 1.1)}px`,
+      `z-index:${++state.z}`,
+    ].join(';');
+    tile.innerHTML = `<img src="${ph.thumb}" alt="${esc(ph.label)}">`;
+    box.appendChild(tile);
+
+    // Unterste Bilder ausblenden und entfernen
+    const tiles = box.querySelectorAll('.collage-tile:not(.leaving)');
+    for (let i = 0; i < tiles.length - keep; i++) {
+      tiles[i].classList.add('leaving');
+      setTimeout(() => tiles[i].remove(), 1200);
+    }
+  };
+
+  if (reduced) { // ohne Bewegung: einfach alle Bilder einmal hinlegen
+    refill();
+    state.queue.forEach((item) => addTile(item, false));
+    return;
+  }
+
+  const next = () => {
+    if (!state.queue.length) refill();
+    addTile(state.queue.shift(), true);
+    state.timer = setTimeout(next, stepMs);
+  };
+  state.timer = setTimeout(next, 500);
+}
+
+/** Raster so anlegen, dass alle Bilder (3:2) die Fläche möglichst groß ausfüllen. */
+function layoutGrid() {
+  const grid = $('#gridWall');
+  if (!grid) return;
+  const box = grid.parentElement;
+  const W = box.clientWidth;
+  const H = box.clientHeight;
+  const n = grid.children.length;
+  if (!n || !W || !H) return;
+  const gap = Math.max(4, Math.round(Math.min(W, H) * 0.012));
+  let best = { w: 0, cols: 1 };
+  for (let cols = 1; cols <= n; cols++) {
+    const rows = Math.ceil(n / cols);
+    const w = Math.min((W - (cols - 1) * gap) / cols, ((H - (rows - 1) * gap) / rows) * 1.5);
+    if (w > best.w) best = { w, cols };
+  }
+  grid.style.setProperty('--cols', best.cols);
+  grid.style.setProperty('--tile-w', `${Math.floor(best.w)}px`);
+  grid.style.setProperty('--tile-h', `${Math.floor(best.w / 1.5)}px`);
+  grid.style.setProperty('--gap', `${gap}px`);
+}
+window.addEventListener('resize', layoutGrid);
+
+function stopCollage() {
+  clearTimeout(p.collage?.timer);
+  p.collage = null;
 }
 
 function stopSlideshow() {
@@ -295,17 +404,19 @@ function renderSlide(slide) {
             }).join('')}
           </div>
         </div>`;
-    case 'gallery': {
+    case 'collage':
+      return '<div class="slide slide-collage" id="collage"></div>';
+    case 'grid': {
       const list = activeCategories(p.config).flatMap((c) => p.photos[c.key]);
       // Reihenfolge des Erscheinens zufällig, Platz im Raster bleibt geordnet
       const appear = list.map((_, i) => i).sort(() => Math.random() - 0.5);
       const stepMs = Math.max(250, Math.min(900, 20000 / Math.max(1, list.length)));
       const delay = new Map(appear.map((idx, i) => [idx, 600 + i * stepMs]));
       return `
-        <div class="slide slide-gallery">
-          <div class="gallery" id="gallery" style="--n:${list.length}">
+        <div class="slide slide-grid">
+          <div class="grid-wall" id="gridWall">
             ${list.map((ph, i) => `
-              <div class="gallery-tile" style="animation-delay:${delay.get(i)}ms">
+              <div class="grid-tile" style="animation-delay:${delay.get(i)}ms">
                 <img src="${ph.thumb}" alt="${esc(ph.label)}">
               </div>`).join('')}
           </div>
@@ -316,28 +427,6 @@ function renderSlide(slide) {
   }
 }
 
-/** Raster so anlegen, dass alle Bilder (3:2) die Fläche möglichst groß ausfüllen. */
-function layoutGallery() {
-  const grid = $('#gallery');
-  if (!grid) return;
-  const box = grid.parentElement;
-  const W = box.clientWidth;
-  const H = box.clientHeight;
-  const n = grid.children.length;
-  if (!n || !W || !H) return;
-  const gap = Math.max(4, Math.round(Math.min(W, H) * 0.012));
-  let best = { w: 0, cols: 1 };
-  for (let cols = 1; cols <= n; cols++) {
-    const rows = Math.ceil(n / cols);
-    const w = Math.min((W - (cols - 1) * gap) / cols, ((H - (rows - 1) * gap) / rows) * 1.5);
-    if (w > best.w) best = { w, cols };
-  }
-  grid.style.setProperty('--cols', best.cols);
-  grid.style.setProperty('--tile-w', `${Math.floor(best.w)}px`);
-  grid.style.setProperty('--tile-h', `${Math.floor(best.w / 1.5)}px`);
-  grid.style.setProperty('--gap', `${gap}px`);
-}
-window.addEventListener('resize', layoutGallery);
 
 function setupControls() {
   $('#presentNext').addEventListener('click', (e) => { e.stopPropagation(); go(1); });

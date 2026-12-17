@@ -571,26 +571,45 @@ dialog::backdrop { background: rgb(4 14 20 / .7); backdrop-filter: blur(4px); }
 .end-winners strong { color: #fff; font-size: 1.2em; }
 
 /* Abschluss-Raster: alle Bilder erscheinen nacheinander */
-.slide-gallery { display: grid; place-items: center; width: 100%; height: 100%; }
-.gallery {
+.slide-grid { display: grid; place-items: center; width: 100%; height: 100%; }
+.grid-wall {
   /* Zeilen umbrechen, letzte (unvollständige) Zeile mittig */
   display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: var(--gap, 8px);
   width: calc(var(--cols, 6) * var(--tile-w, 160px) + (var(--cols, 6) - 1) * var(--gap, 8px));
 }
-.gallery-tile {
+.grid-tile {
   flex: none; width: var(--tile-w, 160px); height: var(--tile-h, 107px);
   border-radius: .35em; overflow: hidden; background: rgb(255 255 255 / .04);
   opacity: 0; animation: tile-in 1.6s cubic-bezier(.2, .7, .2, 1) forwards;
   box-shadow: 0 8px 24px rgb(0 0 0 / .35);
 }
-.gallery-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.grid-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
 @keyframes tile-in {
   from { opacity: 0; transform: scale(.82); filter: blur(8px) brightness(1.6); }
   to { opacity: 1; transform: none; filter: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .gallery-tile { animation: none; opacity: 1; }
+  .grid-tile { animation: none; opacity: 1; }
 }
+
+/* Abschluss-Collage: Bilder fliegen herein und landen wild übereinander */
+.present-stage[data-type="collage"] { padding: 0; cursor: default; }
+.slide-collage { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; }
+.collage-tile {
+  position: absolute; aspect-ratio: 3 / 2;
+  padding: .45vw; background: #f7f4ee; border-radius: 3px;
+  box-shadow: 0 1.2vw 3vw rgb(0 0 0 / .55);
+  translate: -50% -50%; rotate: var(--r); opacity: 0;
+  animation: fly-in 1.3s cubic-bezier(.16, .84, .3, 1.08) forwards;
+}
+.collage-tile img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 1px; }
+@keyframes fly-in {
+  from { translate: calc(-50% + var(--fx)) calc(-50% + var(--fy)); rotate: var(--r0); scale: 1.6; opacity: 0; }
+  25% { opacity: 1; }
+  to { translate: -50% -50%; rotate: var(--r); scale: 1; opacity: 1; }
+}
+.collage-tile.still { animation: none; opacity: 1; }
+.collage-tile.leaving { transition: opacity 1.1s ease; opacity: 0 !important; }
 
 .present-progress { position: absolute; left: 0; right: 0; bottom: 2.6vh; display: flex; justify-content: center; gap: 8px; }
 .present-progress span { width: 8px; height: 8px; border-radius: 50%; background: rgb(255 255 255 / .25); transition: background .3s, width .3s; }
@@ -640,3 +659,15 @@ body.idle .present { cursor: none; }
   font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
   padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); vertical-align: middle;
 }
+
+/* Auswahl mit Erklärung (Admin → Einstellungen → Präsentation) */
+.choice { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.choice legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
+.choice label {
+  display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+}
+.choice label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.choice input { margin-top: 3px; accent-color: var(--accent); width: 18px; height: 18px; flex: none; }
+.choice span { display: grid; gap: 2px; }
+.choice small { color: var(--muted); }

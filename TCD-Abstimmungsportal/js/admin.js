@@ -42,6 +42,7 @@ export function startAdmin(user) {
     renderResults();
     renderPhotoList();
     renderCategoryToggles();
+    renderFinaleChoice();
   }, onError);
   watchPhotos((photos) => { s.photos = photos; renderResults(); renderPhotoList(); renderCategoryToggles(); }, onError);
   onSnapshot(collection(db, 'authors'), (snap) => {
@@ -485,8 +486,26 @@ async function onCategoryToggle(event) {
   }
 }
 
+const FINALE_NAMES = { collage: 'Collage', grid: 'Raster', off: 'Aus' };
+
+function renderFinaleChoice() {
+  if (!s.config) return;
+  const input = $(`#finaleChoice input[value="${s.config.finale}"]`);
+  if (input) input.checked = true;
+}
+
 function setupSettings() {
   $('#categoryToggles').addEventListener('change', onCategoryToggle);
+  $('#finaleChoice').addEventListener('change', async (e) => {
+    const finale = e.target.value;
+    try {
+      await saveConfig(s.config, { finale });
+      toast(`Letzte Folie: ${FINALE_NAMES[finale]}.`, 'ok');
+    } catch (err) {
+      renderFinaleChoice();
+      onError(err);
+    }
+  });
 
   $('#settingsForm').addEventListener('submit', async (e) => {
     e.preventDefault();

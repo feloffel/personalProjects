@@ -39,7 +39,9 @@ export const DEFAULT_CONFIG = {
   pointsSalz: 6,
   enabledSuess: true,
   enabledSalz: true,
+  finale: 'collage', // letzte Folie der Präsentation: 'collage' | 'grid' | 'off'
 };
+export const FINALES = ['collage', 'grid', 'off'];
 
 export const configRef = () => doc(db, 'system', 'config');
 
@@ -54,6 +56,7 @@ export function saveConfig(current, patch) {
     pointsSalz: next.pointsSalz,
     enabledSuess: next.enabledSuess !== false,
     enabledSalz: next.enabledSalz !== false,
+    finale: FINALES.includes(next.finale) ? next.finale : 'collage',
   });
 }
 export const ballotId = (round, uid) => `${round}_${uid}`;
@@ -76,6 +79,7 @@ export function watchConfig(cb, onError) {
       pointsSalz: data.pointsSalz ?? DEFAULT_CONFIG.pointsSalz,
       enabledSuess: data.enabledSuess !== false,
       enabledSalz: data.enabledSalz !== false,
+      finale: FINALES.includes(data.finale) ? data.finale : 'collage',
     });
   }, onError);
 }
