@@ -559,9 +559,38 @@ dialog::backdrop { background: rgb(4 14 20 / .7); backdrop-filter: blur(4px); }
 .slide-end { align-content: center; }
 .end-winners { display: flex; gap: 4vw; justify-content: center; margin-top: 3vh; }
 .end-winners figure { display: grid; gap: 1vh; }
-.end-winners img { height: 34vh; border-radius: .6em; object-fit: cover; box-shadow: 0 20px 60px rgb(0 0 0 / .45); }
+.end-photo { position: relative; }
+.end-winners img { height: 34vh; border-radius: .6em; object-fit: cover; box-shadow: 0 20px 60px rgb(0 0 0 / .45); display: block; }
+.end-medal {
+  position: absolute; top: -.45em; left: -.35em; font-size: 3.4em; line-height: 1;
+  filter: drop-shadow(0 6px 14px rgb(0 0 0 / .5));
+  animation: pop .7s .35s cubic-bezier(.2, 1.6, .4, 1) both;
+}
+.end-place { color: #f2c94c; font-weight: 800; }
 .end-winners figcaption { color: #9cc0cc; }
 .end-winners strong { color: #fff; font-size: 1.2em; }
+
+/* Abschluss-Raster: alle Bilder erscheinen nacheinander */
+.slide-gallery { display: grid; place-items: center; width: 100%; height: 100%; }
+.gallery {
+  /* Zeilen umbrechen, letzte (unvollständige) Zeile mittig */
+  display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: var(--gap, 8px);
+  width: calc(var(--cols, 6) * var(--tile-w, 160px) + (var(--cols, 6) - 1) * var(--gap, 8px));
+}
+.gallery-tile {
+  flex: none; width: var(--tile-w, 160px); height: var(--tile-h, 107px);
+  border-radius: .35em; overflow: hidden; background: rgb(255 255 255 / .04);
+  opacity: 0; animation: tile-in 1.6s cubic-bezier(.2, .7, .2, 1) forwards;
+  box-shadow: 0 8px 24px rgb(0 0 0 / .35);
+}
+.gallery-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@keyframes tile-in {
+  from { opacity: 0; transform: scale(.82); filter: blur(8px) brightness(1.6); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gallery-tile { animation: none; opacity: 1; }
+}
 
 .present-progress { position: absolute; left: 0; right: 0; bottom: 2.6vh; display: flex; justify-content: center; gap: 8px; }
 .present-progress span { width: 8px; height: 8px; border-radius: 50%; background: rgb(255 255 255 / .25); transition: background .3s, width .3s; }

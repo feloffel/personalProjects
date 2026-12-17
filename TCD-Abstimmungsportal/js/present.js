@@ -58,6 +58,7 @@ function slides() {
     if (groups.length) list.push({ type: 'summary', cat: c, groups: [...groups].reverse() });
   }
   list.push({ type: 'end' });
+  list.push({ type: 'gallery' });
   return list;
 }
 
@@ -101,6 +102,8 @@ function render() {
     startSlideshow();
     return;
   }
+
+  layoutGallery();
 
   // Seitenverhältnis merken, damit das Bild beim Nachladen nicht die Größe ändert
   const setAspect = (img) => { if (img.naturalWidth) img.style.setProperty('--ar', img.naturalWidth / img.naturalHeight); };
@@ -283,16 +286,58 @@ function renderSlide(slide) {
               const winners = (p.frozen?.[c.key] || []).filter((x) => x.place === 1 && x.votes > 0);
               return winners.map((w) => `
                 <figure>
-                  <img src="${w.thumb}" data-full="${w.id}" alt="${esc(w.label)}">
-                  <figcaption>${c.icon} ${esc(c.label)}<br><strong>${esc(p.authors[w.id] || w.label)}</strong></figcaption>
+                  <div class="end-photo">
+                    <img src="${w.thumb}" data-full="${w.id}" alt="${esc(w.label)}">
+                    <span class="end-medal" aria-hidden="true">${MEDALS[1]}</span>
+                  </div>
+                  <figcaption><span class="end-place">1. Platz</span> · ${c.icon} ${esc(c.label)}<br><strong>${esc(p.authors[w.id] || w.label)}</strong></figcaption>
                 </figure>`).join('');
             }).join('')}
           </div>
         </div>`;
+    case 'gallery': {
+      const list = activeCategories(p.config).flatMap((c) => p.photos[c.key]);
+      // Reihenfolge des Erscheinens zufällig, Platz im Raster bleibt geordnet
+      const appear = list.map((_, i) => i).sort(() => Math.random() - 0.5);
+      const stepMs = Math.max(250, Math.min(900, 20000 / Math.max(1, list.length)));
+      const delay = new Map(appear.map((idx, i) => [idx, 600 + i * stepMs]));
+      return `
+        <div class="slide slide-gallery">
+          <div class="gallery" id="gallery" style="--n:${list.length}">
+            ${list.map((ph, i) => `
+              <div class="gallery-tile" style="animation-delay:${delay.get(i)}ms">
+                <img src="${ph.thumb}" alt="${esc(ph.label)}">
+              </div>`).join('')}
+          </div>
+        </div>`;
+    }
     default:
       return '';
   }
 }
+
+/** Raster so anlegen, dass alle Bilder (3:2) die Fläche möglichst groß ausfüllen. */
+function layoutGallery() {
+  const grid = $('#gallery');
+  if (!grid) return;
+  const box = grid.parentElement;
+  const W = box.clientWidth;
+  const H = box.clientHeight;
+  const n = grid.children.length;
+  if (!n || !W || !H) return;
+  const gap = Math.max(4, Math.round(Math.min(W, H) * 0.012));
+  let best = { w: 0, cols: 1 };
+  for (let cols = 1; cols <= n; cols++) {
+    const rows = Math.ceil(n / cols);
+    const w = Math.min((W - (cols - 1) * gap) / cols, ((H - (rows - 1) * gap) / rows) * 1.5);
+    if (w > best.w) best = { w, cols };
+  }
+  grid.style.setProperty('--cols', best.cols);
+  grid.style.setProperty('--tile-w', `${Math.floor(best.w)}px`);
+  grid.style.setProperty('--tile-h', `${Math.floor(best.w / 1.5)}px`);
+  grid.style.setProperty('--gap', `${gap}px`);
+}
+window.addEventListener('resize', layoutGallery);
 
 function setupControls() {
   $('#presentNext').addEventListener('click', (e) => { e.stopPropagation(); go(1); });
