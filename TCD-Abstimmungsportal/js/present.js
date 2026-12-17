@@ -149,7 +149,7 @@ function updateIntro() {
       } catch (err) { toast('Fehler: ' + err.message, 'error'); }
     });
   } else {
-    action.innerHTML = '<p class="closed-note">Abstimmung beendet<br><span>weiter zur Siegerehrung mit →</span></p>';
+    action.innerHTML = '<p class="closed-note">Abstimmung beendet</p>';
   }
 }
 
