@@ -377,8 +377,10 @@ dialog::backdrop { background: rgb(4 14 20 / .7); backdrop-filter: blur(4px); }
 .result-place { font-weight: 700; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
 .result-list img { width: 56px; height: 42px; object-fit: cover; border-radius: 6px; }
 .result-name { display: grid; min-width: 0; line-height: 1.25; }
-.result-name strong, .result-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.result-name small { color: var(--muted); }
+.result-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.result-name small { color: var(--muted); overflow-wrap: anywhere; }
+.result-tops { color: var(--text); font-weight: 600; white-space: nowrap; }
+.result-note { margin: 10px 2px 0; font-size: .85rem; color: var(--muted); max-width: 70ch; }
 .result-bar { height: 10px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
 .result-bar span { display: block; height: 100%; background: var(--accent); border-radius: inherit; transition: width .4s; }
 .result-votes { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }

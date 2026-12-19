@@ -127,6 +127,10 @@ function renderStatus() {
   $('#toggleOpen').textContent = s.config.open ? 'Abstimmung schließen' : 'Abstimmung öffnen';
 }
 
+/** Erklärung der Reihenfolge bei Gleichstand, für Liste, Druck und Export. */
+const TIE_NOTE = 'Gleich viele Stimmen von gleich vielen Personen? Dann liegt das Bild vorn, das öfter die höchste Stimme einer Person bekommen hat. Erst wenn auch das gleich ist, teilen sich die Bilder den Platz.';
+const topsText = (n) => (n === 1 ? '1× höchste Stimme' : `${n}× höchste Stimme`);
+
 function renderResults() {
   if (!s.config || !s.photos) return;
   const r = tally(s.ballots, s.photos);
@@ -150,12 +154,13 @@ function renderResults() {
               <img src="${p.thumb}" alt="" loading="lazy">
               <span class="result-name">
                 <strong>${esc(p.label)}</strong>
-                <small>${esc(s.authors[p.id] || '–')} · ${plural(p.voters, 'Person', 'Personen')}</small>
+                <small>${esc(s.authors[p.id] || '–')} · ${plural(p.voters, 'Person', 'Personen')}${p.decidedByTops ? ` · <span class="result-tops">${topsText(p.tops)}</span>` : ''}</small>
               </span>
               <span class="result-bar"><span style="width:${(p.votes / max) * 100}%"></span></span>
               <span class="result-votes">${p.votes}</span>
             </li>`).join('') || '<li class="muted">Keine Bilder.</li>'}
         </ol>
+        ${list.some((p) => p.decidedByTops) ? `<p class="result-note">${TIE_NOTE}</p>` : ''}
       </section>`;
   }).join('');
 }
@@ -179,6 +184,9 @@ const PRINT_CSS = `
   .place { font-weight: 700; width: 12mm; }
   .top td { font-weight: 600; }
   .top .place { font-size: 12pt; }
+  .num { width: 20mm; }
+  .decided { font-weight: 700; }
+  .note { margin: 3mm 0 0; font-size: 8.5pt; color: #444; }
 `;
 
 /** Ergebnisliste mit Fotos (A4) in einem unsichtbaren Rahmen drucken. Die Seite selbst bleibt unverändert. */
@@ -195,7 +203,7 @@ function printResults() {
       <section>
         <h2>${esc(c.label)}</h2>
         <table>
-          <thead><tr><th>Platz</th><th>Foto</th><th>Titel</th><th>Fotograf:in</th><th class="num">Stimmen</th><th class="num">Personen</th></tr></thead>
+          <thead><tr><th>Platz</th><th>Foto</th><th>Titel</th><th>Fotograf:in</th><th class="num">Stimmen</th><th class="num">Personen</th><th class="num">Höchste Stimme</th></tr></thead>
           <tbody>
             ${r[c.key].map((p) => `
               <tr class="${p.place <= 3 && p.votes > 0 ? 'top' : ''}">
@@ -205,9 +213,11 @@ function printResults() {
                 <td>${esc(s.authors[p.id] || '–')}</td>
                 <td class="num">${p.votes}</td>
                 <td class="num">${p.voters}</td>
+                <td class="num${p.decidedByTops ? ' decided' : ''}">${p.tops}${p.decidedByTops ? ' *' : ''}</td>
               </tr>`).join('')}
           </tbody>
         </table>
+        ${r[c.key].some((p) => p.decidedByTops) ? `<p class="note">* ${TIE_NOTE}</p>` : ''}
       </section>`).join('')}`;
 
   $('#printFrame')?.remove();
@@ -239,7 +249,7 @@ async function exportResults() {
     const safe = (text) => String(text).replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 80);
     const used = new Set();
     const files = [];
-    const rows = [['Kategorie', 'Platz', 'Nr', 'Titel', 'Fotograf:in', 'Stimmen', 'Personen', 'Höchste Stimme', 'Foto-Datei']];
+    const rows = [['Kategorie', 'Platz', 'Nr', 'Titel', 'Fotograf:in', 'Stimmen', 'Personen', 'Höchste Stimme (so viele Personen)', 'Platz entschieden durch höchste Stimme', 'Foto-Datei']];
     for (const c of activeCategories(s.config)) {
       for (const p of r[c.key]) {
         let name = `${c.label}/${String(p.place).padStart(2, '0')}. Platz - ${safe(p.label)}`;
@@ -247,7 +257,7 @@ async function exportResults() {
         used.add(name);
         const path = `${name}.jpg`;
         files.push({ name: path, data: dataUrlToBytes(await getFullImage(p)) });
-        rows.push([c.label, p.place, p.number, p.title || '', s.authors[p.id] || '', p.votes, p.voters, p.tops, path]);
+        rows.push([c.label, p.place, p.number, p.title || '', s.authors[p.id] || '', p.votes, p.voters, p.tops, p.decidedByTops ? 'ja' : '', path]);
       }
     }
     const csv = '\ufeff' + rows.map((row) => row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');

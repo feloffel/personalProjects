@@ -162,8 +162,11 @@ export function tally(ballots, photos) {
     const list = photos[cat.key]
       .map((p) => ({ ...p, votes: 0, voters: 0, tops: 0, ...stats[p.id] }))
       .sort((a, b) => b.votes - a.votes || b.voters - a.voters || b.tops - a.tops || a.number - b.number);
+    // decidedByTops: gleiche Stimmen und Personen wie ein Nachbar, aber die höchste Stimme hat entschieden
+    const closeTie = (a, b) => !!b && a.votes > 0 && a.votes === b.votes && a.voters === b.voters && a.tops !== b.tops;
     list.forEach((p, i) => {
       p.place = i > 0 && same(p, list[i - 1]) ? list[i - 1].place : i + 1;
+      p.decidedByTops = closeTie(p, list[i - 1]) || closeTie(p, list[i + 1]);
     });
     result[cat.key] = list;
   }
